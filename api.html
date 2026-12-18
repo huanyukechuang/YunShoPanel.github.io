@@ -6,158 +6,177 @@
 <title>API 参考 — 云枢面板 YunSho Panel</title>
 <meta name="description" content="云枢面板开放 API 参考文档：接口目录、鉴权方式、令牌管理、Webhook 事件。">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #070B14; --bg-2: #0D1424; --surface: #101A2E; --surface-2: #16223C;
-  --primary: #3B82F6; --accent: #22D3EE; --text: #EDF3FF; --text-2: #93A7C4;
-  --text-3: #5D7291; --line: rgba(255,255,255,.08);
-  --grad: linear-gradient(135deg, #3B82F6, #22D3EE);
-  --r: 18px; --r-s: 10px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --bg: #0A0D14; --bg-2: #0E1219; --surface: #111721; --surface-2: #1A2230;
+  --surface-grad: linear-gradient(180deg, #131A26 0%, #101620 100%);
+  --accent: #3B82F6; --accent-dim: rgba(59,130,246,.12); --accent-glow: rgba(59,130,246,.25);
+  --steel: #5B9BD5; --steel-dim: rgba(91,155,213,.12);
+  --text: #E6EAF2; --text-2: #8B97AB; --text-3: #525D70;
+  --line: rgba(255,255,255,.06); --line-2: rgba(255,255,255,.1);
+  --success: #4ADE80; --danger: #F87171; --warn: #FBBF24;
+  --radius: 14px; --radius-s: 8px;
+  --font-display: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
 }
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html { scroll-behavior:smooth; -webkit-font-smoothing:antialiased; }
-body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.6; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); line-height: 1.6; font-size: 16px; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.012) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59,130,246,.04), transparent 60%);
+}
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
-::selection { background: var(--primary); color: #fff; }
+::selection { background: var(--accent); color: #0A0D14; }
+code, pre { font-family: var(--font-mono); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+section { padding: 80px 0; }
 
-.nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  backdrop-filter: blur(20px) saturate(1.4);
-  background: rgba(7,11,20,.72); border-bottom: 1px solid var(--line);
-}
-.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; max-width: 1140px; margin: 0 auto; padding: 0 24px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
-.nav-links { display: flex; gap: 4px; }
-.nav-links a { padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-2); transition: all .2s; }
+/* 导航 */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; backdrop-filter: blur(16px) saturate(1.3); background: rgba(10,13,20,.78); border-bottom: 1px solid var(--line); transition: background .3s; }
+.nav.scrolled { background: rgba(10,13,20,.94); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.nav-links { display: flex; gap: 2px; }
+.nav-links a { padding: 7px 14px; border-radius: var(--radius-s); font-size: 13.5px; font-weight: 500; color: var(--text-2); transition: color .2s, background .2s; }
 .nav-links a:hover { color: var(--text); background: rgba(255,255,255,.05); }
-.nav-back {
-  padding: 9px 20px; border-radius: 10px; font-size: 14px; font-weight: 700;
-  background: var(--grad); color: #fff; border: none; cursor: pointer;
-  box-shadow: 0 4px 16px rgba(59,130,246,.3); transition: transform .15s;
-}
-.nav-back:hover { transform: translateY(-1px); }
+.nav-links a.active { color: var(--accent); }
+.nav-back { padding: 8px 18px; border-radius: var(--radius-s); font-size: 13.5px; font-weight: 600; background: linear-gradient(135deg, #3B82F6, #2563EB); color: #fff; border: none; cursor: pointer; transition: transform .15s, box-shadow .2s; font-family: var(--font-body); box-shadow: 0 2px 12px rgba(59,130,246,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.nav-back:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,.4), inset 0 1px 0 rgba(255,255,255,.25); }
 @media (max-width: 640px) { .nav-links { display: none; } }
 
-.wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
-section { padding: 80px 0; }
-@media (max-width: 768px) { section { padding: 48px 0; } }
-
+/* 区块标题 */
 .sec-head { margin-bottom: 40px; }
-.sec-head h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -.5px; margin-bottom: 12px; }
-.sec-head p { color: var(--text-2); font-size: 17px; max-width: 640px; }
+.sec-head .label { font-family: var(--font-mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.sec-head h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 38px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 12px; }
+.sec-head p { color: var(--text-2); font-size: 16px; max-width: 640px; line-height: 1.6; }
 
 /* 鉴权卡片 */
 .auth-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 32px; margin-bottom: 40px;
+  background: var(--surface-grad); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 28px 32px; margin-bottom: 40px; position: relative; overflow: hidden;
 }
-.auth-card h2 { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
-.auth-card p { color: var(--text-2); font-size: 14px; margin-bottom: 16px; }
+.auth-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: var(--radius); padding: 1px;
+  background: linear-gradient(135deg, rgba(59,130,246,.12), transparent 40%, transparent 60%, rgba(91,155,213,.06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+}
+.auth-card h2 { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+.auth-card p { color: var(--text-2); font-size: 14px; margin-bottom: 14px; line-height: 1.65; }
 .auth-card pre {
-  background: #0a0f1a; border: 1px solid var(--line); border-radius: var(--r-s);
-  padding: 16px; font-family: var(--mono); font-size: 13px; color: var(--text-2);
-  overflow-x: auto; margin: 12px 0;
+  background: #070A10; border: 1px solid var(--line); border-radius: var(--radius-s);
+  padding: 16px 20px; font-family: var(--font-mono); font-size: 13px; color: var(--text-2);
+  overflow-x: auto; margin: 12px 0; line-height: 1.8;
 }
 .auth-card .cmt { color: var(--text-3); }
 .auth-card .cmd { color: var(--accent); }
-.auth-card .arg { color: var(--primary); }
-
-/* 接口表格 */
-.ep-table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
-.ep-table th {
-  text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 700;
-  color: var(--text-3); text-transform: uppercase; letter-spacing: .5px;
-  background: var(--surface-2); border-bottom: 1px solid var(--line);
-}
-.ep-table td {
-  padding: 14px 16px; font-size: 14px; border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-.ep-table tr { transition: background .2s; }
-.ep-table tr:hover td { background: rgba(59,130,246,.06); }
-.method {
-  display: inline-block; padding: 3px 10px; border-radius: 6px;
-  font-size: 11px; font-weight: 700; font-family: var(--mono); letter-spacing: .5px;
-}
-.method-get { background: rgba(34,211,238,.12); color: var(--accent); }
-.method-post { background: rgba(59,130,246,.12); color: var(--primary); }
-.method-put { background: rgba(245,158,11,.12); color: #F59E0B; }
-.method-delete { background: rgba(239,68,68,.12); color: #EF4444; }
-.path { font-family: var(--mono); font-size: 13px; color: var(--text); }
-.perm { font-size: 12px; color: var(--text-3); }
-.desc { color: var(--text-2); font-size: 13px; }
+.auth-card .arg { color: var(--steel); }
 
 /* 分类标题 */
 .cat-title {
-  font-size: 18px; font-weight: 700; margin: 40px 0 16px;
-  padding-bottom: 12px; border-bottom: 1px solid var(--line);
+  font-family: var(--font-display); font-size: 18px; font-weight: 600; margin: 40px 0 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px;
 }
-.cat-title:first-of-type { margin-top: 0; }
+.cat-title .num { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+
+/* 接口表格 */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius); border: 1px solid var(--line); margin-bottom: 32px; }
+.ep-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.ep-table th {
+  text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 700;
+  color: var(--text-3); text-transform: uppercase; letter-spacing: .5px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line); font-family: var(--font-mono);
+}
+.ep-table td { padding: 13px 16px; font-size: 13.5px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ep-table tr:last-child td { border-bottom: none; }
+.ep-table tr { transition: background .15s; }
+.ep-table tr:hover td { background: rgba(255,255,255,.02); }
+.method {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-weight: 700; font-family: var(--font-mono); letter-spacing: .5px;
+}
+.method-get { background: var(--steel-dim); color: var(--steel); }
+.method-post { background: var(--accent-dim); color: var(--accent); }
+.method-put { background: rgba(251,191,36,.12); color: var(--warn); }
+.method-delete { background: rgba(248,113,113,.12); color: var(--danger); }
+.path { font-family: var(--font-mono); font-size: 12.5px; color: var(--text); }
+.perm { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+.desc { color: var(--text-2); font-size: 13px; }
 
 /* Webhook 事件 */
-.event-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 20px; }
+.event-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
 .event-item {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s);
-  padding: 16px;
+  background: var(--surface-grad); border: 1px solid var(--line); border-radius: var(--radius-s);
+  padding: 16px 18px; transition: border-color .2s, box-shadow .2s; position: relative; overflow: hidden;
 }
-.event-item .key { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 600; }
-.event-item .name { font-size: 14px; margin-top: 4px; }
+.event-item::before {
+  content: ""; position: absolute; inset: 0; border-radius: var(--radius-s); padding: 1px;
+  background: linear-gradient(135deg, rgba(59,130,246,.1), transparent 50%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.event-item:hover { border-color: rgba(59,130,246,.2); box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+.event-item:hover::before { opacity: 1; }
+.event-item .key { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); font-weight: 500; }
+.event-item .name { font-size: 14px; margin-top: 6px; color: var(--text); }
 
 /* 页脚 */
 .footer { border-top: 1px solid var(--line); padding: 40px 0 32px; }
-.footer-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
-.footer-brand p { font-size: 13px; color: var(--text-3); margin-top: 12px; max-width: 360px; }
-.footer-bottom { text-align: center; font-size: 12px; color: var(--text-3); padding-top: 24px; margin-top: 32px; border-top: 1px solid var(--line); }
+.footer-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.footer-brand p { font-size: 13px; color: var(--text-3); margin-top: 12px; max-width: 360px; line-height: 1.6; }
+.footer-bottom { text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--text-3); padding-top: 24px; margin-top: 32px; border-top: 1px solid var(--line); }
 
-/* 表格横向滚动（移动端） */
-.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--r-s); }
+/* 动效 */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .55s var(--ease-out), transform .55s var(--ease-out); }
+.reveal.in-view { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
+/* 响应式 */
 @media (max-width: 960px) {
   .nav-inner { padding: 0 16px; }
-  .sec-head h1 { font-size: 26px; }
+  .sec-head h1 { font-size: 24px; }
   .auth-card { padding: 22px; }
   .auth-card pre { font-size: 12px; padding: 14px; }
 }
 @media (max-width: 768px) {
-  .ep-table { min-width: 560px; font-size: 13px; }
-  .ep-table th, .ep-table td { padding: 12px 12px; }
-  .path { font-size: 12px; }
+  .ep-table { min-width: 560px; }
+  .ep-table th, .ep-table td { padding: 11px 12px; }
+  .path { font-size: 11.5px; }
   .event-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .wrap { padding: 0 16px; }
   section { padding: 48px 0; }
   .auth-card { padding: 18px; }
-  .auth-card h2 { font-size: 17px; }
-}
-
-/* ── 动效 ── */
-.nav { transition: background .3s; }
-.nav.scrolled { background: rgba(7,11,20,.92); }
-.reveal { opacity: 0; transform: translateY(22px); transition: opacity .55s ease-out, transform .55s ease-out; }
-.reveal.in-view { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
+  .auth-card h2 { font-size: 16px; }
 }
 </style>
 </head>
 <body>
+<div class="noise" style="position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.025;mix-blend-mode:overlay;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;);"></div>
 
 <!-- 导航 -->
-<nav class="nav">
-  <div class="nav-inner">
-    <a href="index.html" class="logo">
-      <img src="logo-128.png" alt="云枢面板" style="width:32px;height:32px;border-radius:8px;">
-      云枢面板
-    </a>
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a href="index.html" class="logo"><img src="logo-128.png" alt="云枢面板" style="width:28px;height:28px;border-radius:6px;"> 云枢面板</a>
     <div class="nav-links">
       <a href="index.html">首页</a>
       <a href="index.html#features">特性</a>
       <a href="docs.html">使用文档</a>
-      <a href="api.html" style="color:var(--primary);">API 参考</a>
+      <a href="api.html" class="active">API 参考</a>
     </div>
     <a href="index.html" class="nav-back">返回首页</a>
   </div>
@@ -167,6 +186,7 @@ section { padding: 80px 0; }
 <section class="reveal">
   <div class="wrap">
     <div class="sec-head">
+      <div class="label">// API REFERENCE</div>
       <h1>API 参考</h1>
       <p>云枢面板开放 API — 令牌鉴权、接口目录、Webhook 事件全文档。</p>
     </div>
@@ -186,14 +206,14 @@ curl https://your-panel:18091/api/nodes \
     </div>
 
     <!-- 核心接口 -->
-    <h2 class="cat-title">核心接口</h2>
+    <h2 class="cat-title"><span class="num">01</span> 核心接口</h2>
     <div class="table-scroll"><table class="ep-table">
-      <thead><tr><th style="width:70px">方法</th><th style="width:260px">路径</th><th style="width:160px">权限</th><th>说明</th></tr></thead>
+      <thead><tr><th style="width:64px">方法</th><th style="width:260px">路径</th><th style="width:150px">权限</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/health</td><td class="perm">公开</td><td class="desc">健康检查与版本</td></tr>
-        <tr><td><span class="method method-get">GET</span></td><td class="path">/api/nodes</td><td class="perm">登录可见（按数据范围）</td><td class="desc">节点列表（受限账号按授权范围过滤）</td></tr>
+        <tr><td><span class="method method-get">GET</span></td><td class="path">/api/nodes</td><td class="perm">登录可见</td><td class="desc">节点列表（受限账号按授权范围过滤）</td></tr>
         <tr><td><span class="method method-post">POST</span></td><td class="path">/api/nodes/{id}/exec</td><td class="perm">node:exec</td><td class="desc">在节点执行命令</td></tr>
-        <tr><td><span class="method method-get">GET</span></td><td class="path">/api/nodes/{id}/metrics</td><td class="perm">登录可见（按数据范围）</td><td class="desc">实时指标</td></tr>
+        <tr><td><span class="method method-get">GET</span></td><td class="path">/api/nodes/{id}/metrics</td><td class="perm">登录可见</td><td class="desc">实时指标</td></tr>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/nodes/{id}/sysinfo</td><td class="perm">monitor:read</td><td class="desc">系统信息</td></tr>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/nodes/{id}/fs</td><td class="perm">file:read</td><td class="desc">目录列表</td></tr>
         <tr><td><span class="method method-post">POST</span></td><td class="path">/api/nodes/{id}/fs/write</td><td class="perm">file:write</td><td class="desc">写入文件</td></tr>
@@ -221,13 +241,12 @@ curl https://your-panel:18091/api/nodes \
         <tr><td><span class="method method-post">POST</span></td><td class="path">/api/alerts/events/{id}/ack</td><td class="perm">alert:manage</td><td class="desc">确认告警</td></tr>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/audit</td><td class="perm">audit:read</td><td class="desc">审计日志</td></tr>
       </tbody>
-    </table>
-    </div>
+    </table></div>
 
     <!-- 令牌管理 -->
-    <h2 class="cat-title">令牌管理</h2>
+    <h2 class="cat-title"><span class="num">02</span> 令牌管理</h2>
     <div class="table-scroll"><table class="ep-table">
-      <thead><tr><th style="width:70px">方法</th><th style="width:260px">路径</th><th style="width:160px">权限</th><th>说明</th></tr></thead>
+      <thead><tr><th style="width:64px">方法</th><th style="width:260px">路径</th><th style="width:150px">权限</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/openapi/tokens</td><td class="perm">settings:manage</td><td class="desc">令牌列表</td></tr>
         <tr><td><span class="method method-post">POST</span></td><td class="path">/api/openapi/tokens</td><td class="perm">settings:manage</td><td class="desc">创建令牌（明文仅返回一次）</td></tr>
@@ -235,13 +254,12 @@ curl https://your-panel:18091/api/nodes \
         <tr><td><span class="method method-delete">DEL</span></td><td class="path">/api/openapi/tokens/{id}</td><td class="perm">settings:manage</td><td class="desc">删除令牌</td></tr>
         <tr><td><span class="method method-post">POST</span></td><td class="path">/api/openapi/tokens/{id}/rotate</td><td class="perm">settings:manage</td><td class="desc">轮换密钥（旧令牌立即失效）</td></tr>
       </tbody>
-    </table>
-    </div>
+    </table></div>
 
     <!-- Webhook -->
-    <h2 class="cat-title">Webhook 管理</h2>
+    <h2 class="cat-title"><span class="num">03</span> Webhook 管理</h2>
     <div class="table-scroll"><table class="ep-table">
-      <thead><tr><th style="width:70px">方法</th><th style="width:260px">路径</th><th style="width:160px">权限</th><th>说明</th></tr></thead>
+      <thead><tr><th style="width:64px">方法</th><th style="width:260px">路径</th><th style="width:150px">权限</th><th>说明</th></tr></thead>
       <tbody>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/openapi/webhooks</td><td class="perm">settings:manage</td><td class="desc">Webhook 列表</td></tr>
         <tr><td><span class="method method-post">POST</span></td><td class="path">/api/openapi/webhooks</td><td class="perm">settings:manage</td><td class="desc">创建 Webhook</td></tr>
@@ -251,12 +269,11 @@ curl https://your-panel:18091/api/nodes \
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/openapi/deliveries</td><td class="perm">settings:manage</td><td class="desc">投递记录（最近 200 条）</td></tr>
         <tr><td><span class="method method-get">GET</span></td><td class="path">/api/openapi/catalog</td><td class="perm">settings:read</td><td class="desc">接口目录（开发者中心）</td></tr>
       </tbody>
-    </table>
-    </div>
+    </table></div>
 
     <!-- Webhook 事件 -->
-    <h2 class="cat-title">Webhook 事件类型</h2>
-    <p style="color:var(--text-2);font-size:14px;margin-bottom:16px;">事件通过 POST 投递至配置的回调地址，携带 <code>X-YunSho-Signature: sha256=...</code> HMAC 签名头。企业微信机器人地址自动改用 markdown 消息格式。</p>
+    <h2 class="cat-title"><span class="num">04</span> Webhook 事件类型</h2>
+    <p style="color:var(--text-2);font-size:14px;margin-bottom:16px;line-height:1.65;">事件通过 POST 投递至配置的回调地址，携带 <code>X-YunSho-Signature: sha256=...</code> HMAC 签名头。企业微信机器人地址自动改用 markdown 消息格式。</p>
     <div class="event-list">
       <div class="event-item"><div class="key">alert.firing</div><div class="name">告警触发</div></div>
       <div class="event-item"><div class="key">alert.resolved</div><div class="name">告警恢复</div></div>
@@ -272,32 +289,27 @@ curl https://your-panel:18091/api/nodes \
 <footer class="footer">
   <div class="wrap">
     <div class="footer-brand">
-      <img src="logo-128.png" alt="云枢面板" style="width:28px;height:28px;border-radius:6px;">
+      <img src="logo-128.png" alt="云枢面板" style="width:24px;height:24px;border-radius:5px;">
       云枢面板
       <p>服务器统一管理终端。单二进制部署，跨平台运行，Web + APP 双端体验。</p>
     </div>
     <div class="footer-bottom">
-      © 2026 云枢面板 YunSho Panel · 保留所有权利 · <a href="index.html" style="color:var(--primary);">返回首页</a>
+      © 2026 云枢面板 YunSho Panel · 保留所有权利 · <a href="index.html" style="color:var(--accent);">返回首页</a>
     </div>
   </div>
 </footer>
 
-
 <script>
 (function () {
+  var nav = document.getElementById('nav');
+  function onScroll() { if (window.scrollY > 20) nav.classList.add('scrolled'); else nav.classList.remove('scrolled'); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        en.target.classList.add('in-view');
-        io.unobserve(en.target);
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
-  } else {
-    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in-view'); });
-  }
+  if (reduce || !('IntersectionObserver' in window)) { document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in-view'); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (!en.isIntersecting) return; en.target.classList.add('in-view'); io.unobserve(en.target); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
 })();
 </script>
 </body>

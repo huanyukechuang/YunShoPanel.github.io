@@ -6,304 +6,336 @@
 <title>云枢面板 YunSho Panel — 服务器统一管理终端</title>
 <meta name="description" content="云枢面板 — 单二进制部署的服务器运维管理台，节点管理、SSH 终端、文件管理、应用商店、监控告警一体化。">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* ── 设计令牌（与产品 UI 2.0 同源）── */
+/* ═══ 设计令牌 — Industrial Console ═══ */
 :root {
-  --bg: #070B14;
-  --bg-2: #0D1424;
-  --surface: #101A2E;
-  --surface-2: #16223C;
-  --primary: #3B82F6;
-  --accent: #22D3EE;
-  --text: #EDF3FF;
-  --text-2: #93A7C4;
-  --text-3: #5D7291;
-  --line: rgba(255,255,255,.08);
-  --grad: linear-gradient(135deg, #3B82F6, #22D3EE);
-  --shadow: 0 20px 60px rgba(0,0,0,.4);
-  --r: 18px;
-  --r-s: 10px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --bg: #0A0D14;
+  --bg-2: #0E1219;
+  --surface: #111721;
+  --surface-2: #1A2230;
+  --surface-grad: linear-gradient(180deg, #131A26 0%, #101620 100%);
+  --accent: #3B82F6;
+  --accent-dim: rgba(59,130,246,.12);
+  --accent-glow: rgba(59,130,246,.25);
+  --steel: #5B9BD5;
+  --steel-dim: rgba(91,155,213,.12);
+  --text: #E6EAF2;
+  --text-2: #8B97AB;
+  --text-3: #525D70;
+  --line: rgba(255,255,255,.06);
+  --line-2: rgba(255,255,255,.1);
+  --success: #4ADE80;
+  --danger: #F87171;
+  --radius: 14px;
+  --radius-s: 8px;
+  --font-display: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
 }
 
-/* ── 重置 ── */
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html { scroll-behavior:smooth; -webkit-font-smoothing:antialiased; }
 body {
-  font-family: var(--font);
+  font-family: var(--font-body);
   background: var(--bg);
   color: var(--text);
   line-height: 1.6;
   overflow-x: hidden;
+  font-size: 16px;
+}
+/* 终端网格氛围背景 + 顶部光晕 + 噪点 */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59,130,246,.04), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(91,155,213,.03), transparent 60%);
+}
+/* 噪点纹理叠加 */
+.noise { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .025; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
-::selection { background: var(--primary); color: #fff; }
+::selection { background: var(--accent); color: #0A0D14; }
+code, pre { font-family: var(--font-mono); }
 
-/* ── 布局 ── */
-.wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
-section { padding: 100px 0; position: relative; }
-@media (max-width: 768px) { section { padding: 64px 0; } }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+section { padding: 96px 0; position: relative; }
 
-/* ── 导航 ── */
+/* ═══ 导航 ═══ */
 .nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  backdrop-filter: blur(20px) saturate(1.4);
-  background: rgba(7,11,20,.72);
+  backdrop-filter: blur(16px) saturate(1.3);
+  background: rgba(10,13,20,.78);
   border-bottom: 1px solid var(--line);
   transition: background .3s;
 }
-.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; letter-spacing: .5px; }
-.nav-links { display: flex; gap: 4px; }
-.nav-icon-links { display: flex; gap: 4px; margin-left: 8px; }
-.nav-icon-links a {
-  width: 38px; height: 38px; border-radius: 10px;
-  display: grid; place-items: center;
+.nav.scrolled { background: rgba(10,13,20,.94); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+.logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.nav-links { display: flex; gap: 2px; }
+.nav-links a {
+  padding: 7px 14px; border-radius: var(--radius-s); font-size: 13.5px; font-weight: 500;
   color: var(--text-2); transition: color .2s, background .2s;
 }
-.nav-icon-links a:hover { color: var(--text); background: rgba(255,255,255,.08); transform: scale(1.06); }
-
-/* ── 屏幕自适应 ── */
-@media (max-width: 960px) {
-  .nav-inner { padding: 0 16px; }
-  .hero { padding-top: 110px; padding-bottom: 60px; }
-  .hero h1 { letter-spacing: -.5px; }
-  .hero p { font-size: 15px; }
-  .hero-cta { flex-direction: column; align-items: stretch; }
-  .btn-primary, .btn-ghost { justify-content: center; }
-  .hero-stats { gap: 24px; }
-  .hero-stat .num { font-size: 26px; }
-  .sec-head h2 { font-size: 26px; }
-  .arch-flow { gap: 8px; }
-  .arch-node { min-width: 110px; padding: 14px 16px; }
+.nav-links a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+.nav-links a.active { color: var(--accent); }
+.nav-icons { display: flex; gap: 4px; margin-left: 12px; }
+.nav-icons a {
+  width: 34px; height: 34px; border-radius: var(--radius-s);
+  display: grid; place-items: center; color: var(--text-2); transition: color .2s, background .2s;
 }
-@media (max-width: 560px) {
-  .wrap { padding: 0 16px; }
-  section { padding: 48px 0; }
-  .hero { padding-top: 96px; padding-bottom: 48px; }
-  .hero-badge { font-size: 12px; padding: 5px 12px; margin-bottom: 20px; }
-  animation: badgePulse 3s ease-in-out infinite;
-  .hero h1 { font-size: 32px; }
-  .hero p { margin-bottom: 28px; }
-  .hero-stats { gap: 16px; margin-top: 36px; }
-  .hero-stat .num { font-size: 22px; }
-  .hero-stat .label { font-size: 12px; }
-  .sec-head h2 { font-size: 22px; }
-  .sec-head p { font-size: 15px; }
-  .feat-card { padding: 20px; }
-  .feat-icon { width: 40px; height: 40px; margin-bottom: 14px; }
-  .feat-icon svg { width: 20px; height: 20px; }
-  .arch-flow { flex-direction: column; align-items: center; }
-  .arch-arrow { transform: rotate(90deg); padding: 6px 0; }
-  .arch-node { width: 100%; max-width: 320px; }
-  .code-block { font-size: 12px; padding: 14px; }
-  .shot-body { padding: 18px; }
-  .dl-card { padding: 22px; }
-  .dl-icon { width: 56px; height: 64px; }
-  .footer-grid { flex-direction: column; gap: 28px; }
-  .footer-brand { max-width: none; }
-  .footer-links { gap: 32px; }
-}
-.nav-links a {
-  padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 500;
-  color: var(--text-2); transition: all .2s;
-}
-.nav-links a { transition: color .2s, background .2s; }
-.nav-links a:hover { color: var(--text); background: rgba(255,255,255,.08); }
+.nav-icons a:hover { color: var(--accent); background: var(--accent-dim); }
 .nav-cta {
-  padding: 9px 20px; border-radius: 10px; font-size: 14px; font-weight: 700;
-  background: var(--grad); color: #fff; border: none; cursor: pointer;
-  box-shadow: 0 4px 16px rgba(59,130,246,.3); transition: transform .15s, box-shadow .2s;
+  padding: 8px 18px; border-radius: var(--radius-s); font-size: 13.5px; font-weight: 600;
+  background: linear-gradient(135deg, #3B82F6, #2563EB); color: #fff; border: none; cursor: pointer;
+  transition: transform .15s, box-shadow .2s; font-family: var(--font-body);
+  box-shadow: 0 2px 12px rgba(59,130,246,.3), inset 0 1px 0 rgba(255,255,255,.2);
 }
-.nav-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(59,130,246,.4); }
-@media (max-width: 640px) { .nav-links, .nav-icon-links { display: none; } }
+.nav-cta:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,.4), inset 0 1px 0 rgba(255,255,255,.25); }
+@media (max-width: 640px) { .nav-links, .nav-icons { display: none; } }
 
-/* ── Hero ── */
-.hero { padding-top: 140px; padding-bottom: 80px; text-align: center; position: relative; overflow: hidden; }
-.hero-glow {
-  position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
-  width: 800px; height: 800px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(59,130,246,.15), transparent 60%);
-  pointer-events: none;
-}
-  animation: glowBreathe 6s ease-in-out infinite;
-.hero-badge {
+/* ═══ Hero — 非对称分屏 ═══ */
+.hero { padding-top: 120px; padding-bottom: 72px; }
+.hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 64px; align-items: center; }
+.hero-left { position: relative; }
+.hero-tag {
   display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 16px; border-radius: 100px; font-size: 13px; font-weight: 600;
-  background: rgba(59,130,246,.1); border: 1px solid rgba(59,130,246,.25);
-  color: var(--primary); margin-bottom: 28px;
+  padding: 5px 14px; border-radius: 100px; font-size: 12px; font-weight: 600;
+  font-family: var(--font-mono); color: var(--accent);
+  background: var(--accent-dim); border: 1px solid rgba(59,130,246,.2);
+  margin-bottom: 28px;
 }
-.hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); animation: pulse 2s infinite; }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.hero-tag .blink { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.4s infinite; }
+@keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:.2} }
 .hero h1 {
-  font-size: clamp(36px, 6vw, 64px); font-weight: 900; line-height: 1.08;
-  letter-spacing: -1px; margin-bottom: 20px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5.5vw, 58px); font-weight: 700; line-height: 1.06;
+  letter-spacing: -.03em; margin-bottom: 22px;
 }
-.hero h1 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.hero p { font-size: clamp(16px, 2vw, 19px); color: var(--text-2); max-width: 600px; margin: 0 auto 36px; }
-.hero-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.hero h1 .accent { color: var(--accent); }
+.hero h1 .thin { font-weight: 400; color: var(--text-2); }
+.hero-desc { font-size: 17px; color: var(--text-2); max-width: 520px; line-height: 1.65; margin-bottom: 36px; }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
 .btn-primary, .btn-ghost {
-  padding: 14px 32px; border-radius: 12px; font-size: 15px; font-weight: 700;
+  padding: 13px 28px; border-radius: var(--radius-s); font-size: 14.5px; font-weight: 600;
   cursor: pointer; transition: all .2s; border: none; display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-body);
 }
-.btn-primary { background: var(--grad); color: #fff; box-shadow: 0 8px 28px rgba(59,130,246,.35); }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 36px rgba(59,130,246,.45); }
-.btn-ghost { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid var(--line); }
-.btn-ghost:hover { background: rgba(255,255,255,.1); }
+.btn-primary { background: linear-gradient(135deg, #3B82F6, #2563EB); color: #fff; box-shadow: 0 4px 20px rgba(59,130,246,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(59,130,246,.4), inset 0 1px 0 rgba(255,255,255,.25); }
+.btn-ghost { background: rgba(255,255,255,.02); color: var(--text); border: 1px solid var(--line-2); backdrop-filter: blur(8px); }
+.btn-ghost:hover { background: rgba(255,255,255,.05); border-color: var(--text-3); }
 
-/* ── 统计条 ── */
-.hero-stats { display: flex; gap: 40px; justify-content: center; margin-top: 56px; flex-wrap: wrap; }
-.hero-stat { text-align: center; }
-.hero-stat .num { font-size: 32px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.hero-stat .label { font-size: 13px; color: var(--text-3); margin-top: 4px; }
+/* Hero 右侧终端模拟 */
+.hero-right { position: relative; }
+.hero-right::before {
+  content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 120%; height: 120%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(59,130,246,.06), transparent 65%);
+  pointer-events: none; z-index: -1;
+}
+.terminal {
+  background: var(--surface-grad); border: 1px solid var(--line-2); border-radius: var(--radius);
+  overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.5), 0 0 0 1px rgba(59,130,246,.05);
+  position: relative;
+}
+.terminal::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,.008) 2px, rgba(255,255,255,.008) 4px);
+}
+.terminal-bar {
+  display: flex; align-items: center; gap: 8px; padding: 12px 16px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line);
+}
+.terminal-bar .dot { width: 11px; height: 11px; border-radius: 50%; }
+.terminal-bar .dot.r { background: #FF5F57; } .terminal-bar .dot.y { background: #FEBC2E; } .terminal-bar .dot.g { background: #28C840; }
+.terminal-bar .title { margin-left: 8px; font-size: 12px; color: var(--text-3); font-family: var(--font-mono); }
+.terminal-body { padding: 20px; font-family: var(--font-mono); font-size: 13px; line-height: 1.8; }
+.terminal-body .ln { color: var(--text-3); user-select: none; margin-right: 16px; }
+.terminal-body .cmd { color: var(--accent); }
+.terminal-body .out { color: var(--text-2); }
+.terminal-body .ok { color: var(--success); }
+.terminal-body .arrow { color: var(--steel); }
+.terminal-cursor { display: inline-block; width: 8px; height: 15px; background: var(--accent); vertical-align: text-bottom; animation: blink 1s infinite; }
 
-/* ── 区块标题 ── */
-.sec-head { text-align: center; margin-bottom: 56px; }
-.sec-head h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -.5px; margin-bottom: 12px; }
-.sec-head p { color: var(--text-2); font-size: 17px; max-width: 560px; margin: 0 auto; }
+/* Hero 统计条 */
+.hero-stats {
+  display: flex; gap: 0; margin-top: 48px; border-top: 1px solid var(--line);
+}
+.hero-stat { flex: 1; padding: 20px 0; border-right: 1px solid var(--line); }
+.hero-stat:last-child { border-right: none; }
+.hero-stat .num { font-family: var(--font-mono); font-size: 28px; font-weight: 700; color: var(--accent); }
+.hero-stat .label { font-size: 12px; color: var(--text-3); margin-top: 4px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .5px; }
 
-/* ── 特性网格 ── */
-.feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-@media (max-width: 900px) { .feat-grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 560px) { .feat-grid { grid-template-columns: 1fr; } }
+/* ═══ 区块标题 ═══ */
+.sec-head { margin-bottom: 48px; }
+.sec-head .label { font-family: var(--font-mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.sec-head h2 { font-family: var(--font-display); font-size: clamp(26px, 3.5vw, 38px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 12px; }
+.sec-head p { color: var(--text-2); font-size: 16px; max-width: 580px; line-height: 1.6; }
+
+/* ═══ 特性 — Bento 网格 ═══ */
+.feat-bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .feat-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 28px; transition: transform .2s, border-color .2s;
+  background: var(--surface-grad); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 28px; transition: border-color .25s, transform .25s, box-shadow .25s; position: relative; overflow: hidden;
 }
-.feat-card:hover { transform: translateY(-4px); border-color: rgba(59,130,246,.35); }
+.feat-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: var(--radius); padding: 1px;
+  background: linear-gradient(135deg, rgba(59,130,246,.15), transparent 40%, transparent 60%, rgba(91,155,213,.08));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.feat-card:hover { border-color: rgba(59,130,246,.3); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+.feat-card:hover::before { opacity: 1; }
 .feat-icon {
-  width: 48px; height: 48px; border-radius: 12px;
-  background: rgba(59,130,246,.12); display: grid; place-items: center;
-  margin-bottom: 18px;
+  width: 40px; height: 40px; border-radius: var(--radius-s);
+  background: var(--accent-dim); display: grid; place-items: center; margin-bottom: 18px;
 }
-.feat-icon svg { width: 24px; height: 24px; stroke: var(--primary); }
-.feat-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
-.feat-card p { font-size: 14px; color: var(--text-2); line-height: 1.65; }
-.feat-card .soon { font-size: 13px; font-weight: 600; color: var(--text-3); }
+.feat-icon svg { width: 22px; height: 22px; stroke: var(--accent); }
+.feat-card h3 { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.feat-card p { font-size: 13.5px; color: var(--text-2); line-height: 1.6; }
+.feat-card .tag { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); margin-top: 12px; display: inline-block; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,.04); }
 
-/* ── 架构 ── */
+/* ═══ 架构 ═══ */
 .arch { background: var(--bg-2); }
-.arch-flow { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; margin: 48px 0; }
+.arch-flow { display: flex; align-items: stretch; gap: 0; margin: 40px 0; flex-wrap: wrap; }
 .arch-node {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s);
-  padding: 20px 28px; text-align: center; min-width: 140px;
+  flex: 1; min-width: 140px; background: var(--surface-grad); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 24px 20px; text-align: center; position: relative;
+  transition: border-color .25s, transform .25s; box-shadow: 0 4px 16px rgba(0,0,0,.2);
 }
-.arch-node .icon { font-size: 0; margin-bottom: 8px; display: flex; justify-content: center; color: var(--primary); }
-.arch-node .icon svg { display: block; margin: 0 auto; }
-.arch-node .title { font-size: 14px; font-weight: 700; }
-.arch-node .sub { font-size: 12px; color: var(--text-3); margin-top: 4px; }
-.arch-arrow { color: var(--text-3); font-size: 24px; padding: 0 16px; }
-@media (max-width: 640px) { .arch-arrow { transform: rotate(90deg); padding: 8px 0; } }
-
-/* ── 截图 ── */
-.shots { display: grid; grid-template-columns: 1fr; gap: 24px; }
-.shot {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  overflow: hidden; position: relative;
+.arch-node:hover { border-color: rgba(59,130,246,.3); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.arch-node .icon { color: var(--accent); margin-bottom: 12px; display: flex; justify-content: center; }
+.arch-node .title { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+.arch-node .sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); margin-top: 6px; }
+.arch-arrow {
+  display: flex; align-items: center; padding: 0 12px; color: var(--text-3);
+  font-family: var(--font-mono); font-size: 18px;
 }
-.shot-body { padding: 24px; }
-.shot img { width: 100%; display: block; border-radius: 14px 14px 0 0; }
-.shot-body h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-.shot-body p { font-size: 13px; color: var(--text-2); margin-bottom: 16px; }
-.shot-tags { display: flex; gap: 8px; flex-wrap: wrap; }
-.shot-tag { font-size: 11px; padding: 4px 10px; border-radius: 6px; background: rgba(59,130,246,.1); color: var(--primary); font-weight: 600; }
-.shot-tag.soon { background: rgba(245,158,11,.12); color: #F59E0B; }
-
-/* ── 下载 ── */
-.dl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 40px; }
-@media (max-width: 768px) { .dl-grid { grid-template-columns: 1fr; } }
-.dl-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 28px; text-align: center; transition: transform .2s, border-color .2s;
-}
-.dl-card:hover { transform: translateY(-4px); border-color: rgba(59,130,246,.35); }
-.dl-icon { margin: 0 auto 16px; color: var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; height: 72px; border-radius: 14px; background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.15); }
-.dl-icon svg { display: block; width: 40px; height: 40px; flex-shrink: 0; margin: 0 auto; }
-.dl-arch { font-size: 10px; font-weight: 700; color: var(--text-3); letter-spacing: .3px; margin-top: 2px; }
-.dl-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
-.dl-card .ver { font-size: 13px; color: var(--text-3); margin-bottom: 20px; }
-.dl-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 11px 24px; border-radius: 10px; font-size: 14px; font-weight: 700;
-  background: var(--grad); color: #fff; border: none; cursor: pointer;
-  box-shadow: 0 4px 16px rgba(59,130,246,.25); transition: transform .15s;
-}
-.dl-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59,130,246,.4); }
-
-/* ── 页脚 ── */
-.footer { border-top: 1px solid var(--line); padding: 48px 0 32px; }
-.footer-grid { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; margin-bottom: 40px; }
-.footer-brand { max-width: 280px; }
-.footer-brand p { font-size: 13px; color: var(--text-3); margin-top: 12px; }
-.footer-links { display: flex; gap: 60px; flex-wrap: wrap; }
-.footer-col h5 { font-size: 13px; font-weight: 700; margin-bottom: 14px; color: var(--text-2); }
-.footer-col a { display: block; font-size: 13px; color: var(--text-3); margin-bottom: 8px; transition: color .2s; }
-.footer-col a:hover { color: var(--text); }
-.footer-bottom { text-align: center; font-size: 12px; color: var(--text-3); padding-top: 24px; border-top: 1px solid var(--line); }
-
-/* ── 动画 ── */
-@keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
-.fade-up { animation: fadeUp .6s ease-out both; }
-.d1 { animation-delay: .1s; } .d2 { animation-delay: .2s; } .d3 { animation-delay: .3s; }
-
-/* ── 代码块 ── */
 .code-block {
-  background: #0a0f1a; border: 1px solid var(--line); border-radius: var(--r-s);
-  padding: 20px; font-family: var(--mono); font-size: 13px; color: var(--text-2);
-  overflow-x: auto; margin: 24px 0; position: relative;
+  background: #070A10; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px 24px; font-family: var(--font-mono); font-size: 13px; color: var(--text-2);
+  overflow-x: auto; margin: 28px 0; line-height: 1.8;
 }
 .code-block .cmt { color: var(--text-3); }
 .code-block .cmd { color: var(--accent); }
-.code-block .arg { color: var(--primary); }
+.code-block .arg { color: var(--steel); }
+.code-block .val { color: var(--success); }
+.arch-platforms { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; margin-top: 28px; font-family: var(--font-mono); font-size: 13px; color: var(--text-3); }
+.arch-platforms span { display: flex; align-items: center; gap: 6px; }
+.arch-platforms span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
 
-
-/* ── 滚动覆盖动效 ── */
-.nav { transition: background .3s; }
-.nav.scrolled { background: rgba(7,11,20,.92); }
-.sec-cover {
-  opacity: 1; transform: translateY(0);
-  transition: opacity .5s cubic-bezier(.4,0,.2,1), transform .5s cubic-bezier(.4,0,.2,1);
-  will-change: opacity, transform;
+/* ═══ 截图 ═══ */
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.shot {
+  background: var(--surface-grad); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; transition: border-color .25s, box-shadow .25s; position: relative;
 }
-.sec-cover.cover-up { opacity: 0; transform: translateY(-40px); }
-.sec-cover.cover-down { opacity: 0; transform: translateY(40px); }
-.sec-cover.cover-hidden { opacity: 0; transform: translateY(0); pointer-events: none; }
+.shot:hover { border-color: rgba(59,130,246,.25); box-shadow: 0 12px 36px rgba(0,0,0,.3); }
+.shot-body { padding: 20px 24px; }
+.shot-body .label { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+.shot-body h4 { font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.shot-body p { font-size: 13px; color: var(--text-2); margin-bottom: 14px; }
+.shot-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.shot-tag { font-family: var(--font-mono); font-size: 11px; padding: 3px 8px; border-radius: 4px; background: var(--steel-dim); color: var(--steel); }
+.shot-tag.soon { background: rgba(245,158,11,.1); color: #F59E0B; }
+.shot img { width: 100%; display: block; border-top: 1px solid var(--line); }
 
-/* 卡片交错弹出 */
-.pop-in {
-  opacity: 0; transform: translateY(24px) scale(.92);
-  transition: opacity .5s cubic-bezier(.16,1,.3,1), transform .5s cubic-bezier(.16,1,.3,1);
+/* ═══ 下载 ═══ */
+.dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.dl-card {
+  background: var(--surface-grad); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 32px; transition: border-color .25s, transform .25s, box-shadow .25s; position: relative; overflow: hidden;
 }
+.dl-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: var(--radius); padding: 1px;
+  background: linear-gradient(135deg, rgba(59,130,246,.12), transparent 50%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.dl-card:hover { border-color: rgba(59,130,246,.3); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+.dl-card:hover::before { opacity: 1; }
+.dl-card .arch-label { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 16px; }
+.dl-card h3 { font-family: var(--font-display); font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.dl-card .ver { font-family: var(--font-mono); font-size: 13px; color: var(--text-3); margin-bottom: 24px; }
+.dl-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px; border-radius: var(--radius-s); font-size: 14px; font-weight: 600;
+  background: linear-gradient(135deg, #3B82F6, #2563EB); color: #fff; border: none; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(59,130,246,.3), inset 0 1px 0 rgba(255,255,255,.2); transition: transform .15s, box-shadow .2s; font-family: var(--font-body);
+}
+.dl-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59,130,246,.4), inset 0 1px 0 rgba(255,255,255,.25); }
+
+/* ═══ 页脚 ═══ */
+.footer { border-top: 1px solid var(--line); padding: 48px 0 32px; }
+.footer-grid { display: flex; justify-content: space-between; gap: 40px; flex-wrap: wrap; margin-bottom: 36px; }
+.footer-brand { max-width: 300px; }
+.footer-brand p { font-size: 13px; color: var(--text-3); margin-top: 12px; line-height: 1.6; }
+.footer-links { display: flex; gap: 56px; flex-wrap: wrap; }
+.footer-col h5 { font-family: var(--font-mono); font-size: 11px; font-weight: 700; margin-bottom: 14px; color: var(--text-3); text-transform: uppercase; letter-spacing: .5px; }
+.footer-col a { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 8px; transition: color .2s; }
+.footer-col a:hover { color: var(--accent); }
+.footer-bottom { text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--text-3); padding-top: 24px; border-top: 1px solid var(--line); }
+
+/* ═══ 动效 ═══ */
+@keyframes fadeUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+.fade-up { animation: fadeUp .7s var(--ease-out) both; }
+.d1 { animation-delay: .08s; } .d2 { animation-delay: .16s; } .d3 { animation-delay: .24s; } .d4 { animation-delay: .32s; }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); }
+.reveal.in-view { opacity: 1; transform: none; }
+.pop-in { opacity: 0; transform: translateY(20px) scale(.96); transition: opacity .5s var(--ease-out), transform .5s var(--ease-out); }
 .pop-in.show { opacity: 1; transform: none; }
-.pop-item:nth-child(1) { transition-delay: 0ms; }
-.pop-item:nth-child(2) { transition-delay: 80ms; }
-.pop-item:nth-child(3) { transition-delay: 160ms; }
-.pop-item:nth-child(4) { transition-delay: 240ms; }
-.pop-item:nth-child(5) { transition-delay: 320ms; }
-.pop-item:nth-child(6) { transition-delay: 400ms; }
-.feat-card, .dl-card, .arch-node, .shot { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
-.feat-card:hover, .dl-card:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 16px 40px rgba(0,0,0,.4), 0 0 0 1px rgba(59,130,246,.15); }
-.arch-node:hover { border-color: rgba(59,130,246,.4); transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
-@keyframes glowBreathe { 0%,100% { opacity: .6; transform: translateX(-50%) scale(1); } 50% { opacity: 1; transform: translateX(-50%) scale(1.08); } }
-@keyframes badgePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(59,130,246,.2); } 50% { box-shadow: 0 0 0 8px rgba(59,130,246,0); } }
-@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+/* ═══ 响应式 ═══ */
+@media (max-width: 960px) {
+  .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+  .hero-right { order: -1; }
+  .feat-bento { grid-template-columns: repeat(2, 1fr); }
+  .shots { grid-template-columns: 1fr; }
+  .arch-flow { flex-direction: column; }
+  .arch-arrow { transform: rotate(90deg); padding: 8px 0; align-self: center; }
+  .hero-stats { flex-wrap: wrap; }
+  .hero-stat { flex: 1 1 40%; border-right: none; border-bottom: 1px solid var(--line); padding: 16px 0; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; }
+  section { padding: 56px 0; }
+  .hero { padding-top: 88px; padding-bottom: 48px; }
+  .hero h1 { font-size: 30px; }
+  .hero-desc { font-size: 15px; }
+  .feat-bento { grid-template-columns: 1fr; }
+  .dl-grid { grid-template-columns: 1fr; }
+  .terminal-body { font-size: 11px; }
+  .footer-grid { flex-direction: column; gap: 28px; }
+  .footer-links { gap: 32px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .sec-cover { opacity: 1 !important; transform: none !important; transition: none !important; }
-  .fade-up { animation: none !important; opacity: 1 !important; }
-  .hero-badge, .hero-glow, .hero-badge .dot { animation: none !important; }
-  .pop-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .fade-up, .reveal, .pop-in { opacity: 1 !important; transform: none !important; }
 }
 </style>
 </head>
 <body>
+<div class="noise"></div>
 
 <!-- 导航 -->
-<nav class="nav">
+<nav class="nav" id="nav">
   <div class="wrap nav-inner">
     <a href="#" class="logo">
-      <img src="logo-128.png" alt="云枢面板" style="width:32px;height:32px;border-radius:8px;">
+      <img src="logo-128.png" alt="云枢面板" style="width:28px;height:28px;border-radius:6px;">
       云枢面板
     </a>
     <div class="nav-links">
@@ -312,12 +344,12 @@ section { padding: 100px 0; position: relative; }
       <a href="#screenshots">界面</a>
       <a href="#download">下载</a>
     </div>
-    <div class="nav-icon-links">
+    <div class="nav-icons">
       <a href="docs.html" title="使用文档" aria-label="使用文档">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
       </a>
       <a href="api.html" title="API 参考" aria-label="API 参考">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
       </a>
     </div>
     <a href="#download" class="nav-cta">立即部署</a>
@@ -326,143 +358,176 @@ section { padding: 100px 0; position: relative; }
 
 <!-- Hero -->
 <section class="hero">
-  <div class="hero-glow"></div>
-  <div class="wrap">
-    <div class="hero-badge fade-up"><span class="dot"></span> 单二进制 · 跨平台</div>
-    <h1 class="fade-up d1">服务器管理<br><span class="grad">一体终端</span></h1>
-    <p class="fade-up d2">云枢面板 — 一个二进制文件部署的服务器运维管理台。节点管理、SSH 终端、文件管理、应用商店、监控告警，移动端与桌面端统一体验。</p>
-    <div class="hero-cta fade-up d3">
-      <a href="#download" class="btn-primary">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        下载部署
-      </a>
-      <a href="#features" class="btn-ghost">了解特性</a>
+  <div class="wrap hero-grid">
+    <div class="hero-left">
+      <div class="hero-tag fade-up"><span class="blink"></span> 单二进制 · 跨平台 · 零依赖</div>
+      <h1 class="fade-up d1">
+        服务器管理<br>
+        <span class="accent">一体终端</span><span class="thin">。</span>
+      </h1>
+      <p class="hero-desc fade-up d2">云枢面板 — 一个二进制文件部署的运维管理台。节点管理、SSH 终端、文件管理、应用商店、监控告警，移动端与桌面端统一体验。</p>
+      <div class="hero-cta fade-up d3">
+        <a href="#download" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          下载部署
+        </a>
+        <a href="#features" class="btn-ghost">了解特性</a>
+      </div>
+      <div class="hero-stats fade-up d4">
+        <div class="hero-stat"><div class="num">6+</div><div class="label">核心模块</div></div>
+        <div class="hero-stat"><div class="num">2</div><div class="label">平台架构</div></div>
+        <div class="hero-stat"><div class="num">1</div><div class="label">二进制文件</div></div>
+        <div class="hero-stat"><div class="num">0</div><div class="label">运行时依赖</div></div>
+      </div>
     </div>
-    <div class="hero-stats fade-up d3">
-      <div class="hero-stat"><div class="num">6+</div><div class="label">核心模块</div></div>
-      <div class="hero-stat"><div class="num">2</div><div class="label">平台架构</div></div>
-      <div class="hero-stat"><div class="num">1</div><div class="label">二进制文件</div></div>
-      <div class="hero-stat"><div class="num">0</div><div class="label">运行时依赖</div></div>
+    <div class="hero-right fade-up d2">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="title">yunsho@panel:~</span>
+        </div>
+        <div class="terminal-body">
+          <div><span class="ln">$</span><span class="cmd">./yunsho-server -data /opt/yunsho</span></div>
+          <div><span class="out">▸ 初始化数据目录…</span> <span class="ok">OK</span></div>
+          <div><span class="out">▸ 加载节点配置…</span> <span class="ok">OK</span></div>
+          <div><span class="out">▸ 启动 HTTP 服务 @ :18091…</span> <span class="ok">OK</span></div>
+          <div><span class="out">▸ 探测节点能力位…</span> <span class="ok">OK</span></div>
+          <div><span class="out">▸ 监控采集器运行中</span></div>
+          <div><span class="arrow">→</span> <span class="cmd">http://your-ip:18091</span> <span class="terminal-cursor"></span></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- 特性 -->
-<section id="features" class="sec-cover">
+<section id="features" class="reveal">
   <div class="wrap">
     <div class="sec-head">
+      <div class="label">// 01 — FEATURES</div>
       <h2>一个面板，管好所有服务器</h2>
       <p>从节点接入到应用部署，从实时监控到告警处置，云枢面板覆盖运维全流程。</p>
     </div>
-    <div class="feat-grid sec-cover-grid">
-      <div class="feat-card pop-item pop-in">
+    <div class="feat-bento">
+      <div class="feat-card pop-in">
         <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></div>
         <h3>节点管理</h3>
         <p>SSH 接入、本机直连、分组管理、主节点置顶。能力位自动探测，按账号权限范围过滤可见节点。</p>
+        <span class="tag">SSH · 本机直连</span>
       </div>
-      <div class="feat-card pop-item pop-in">
+      <div class="feat-card pop-in">
         <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>
         <h3>SSH 终端</h3>
-        <p>浏览器内嵌 xterm.js，WebSocket 实时双向通信。支持多会话切换、命令历史、终端自适应缩放。</p>
+        <p>浏览器内嵌 xterm.js，WebSocket 实时双向通信。多会话切换、命令历史、自适应缩放。</p>
+        <span class="tag">WebSocket</span>
       </div>
-      <div class="feat-card pop-item pop-in">
+      <div class="feat-card pop-in">
         <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
         <h3>文件管理</h3>
         <p>在线浏览、上传下载、目录树导航。权限守卫精确到读/写，与节点能力位联动。</p>
+        <span class="tag">上传 / 下载</span>
       </div>
-      <div class="feat-card pop-item pop-in">
+      <div class="feat-card pop-in">
         <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
         <h3>应用商店</h3>
-        <p>容器化部署与原生包安装双通道。镜像源多源探测、进度透明、依赖自动解析。</p>
+        <p>容器化部署与原生包安装双通道。镜像源多源探测、进度透明、依赖自动解析。支持已安装应用接管。</p>
+        <span class="tag">容器 / 原生</span>
       </div>
-      <div class="feat-card pop-item pop-in">
+      <div class="feat-card pop-in">
         <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
         <h3>监控告警</h3>
-        <p>CPU/内存/磁盘/负载实时采集，阈值规则触发告警。移动端推送、告警确认、历史回溯一气呵成。</p>
+        <p>CPU/内存/磁盘/负载实时采集，阈值规则触发告警。移动端推送、告警确认、历史回溯一气呵成。磁盘故障检测（SMART / RAID 降级 / 只读挂载 / 掉线）。</p>
+        <span class="tag">实时采集</span>
       </div>
-      <div class="feat-card pop-item pop-in">
+      <div class="feat-card pop-in">
         <div class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
-        <h3>移动端 APP <span class="soon">（敬请期待）</span></h3>
-        <p>Flutter 原生应用，Android/iOS 双端。底部 Tab 导航、卡片流交互、离线缓存、连接自动重试。</p>
+        <h3>移动端 APP</h3>
+        <p>Flutter 原生应用，Android/iOS 双端。底部 Tab 导航、卡片流交互、离线缓存。</p>
+        <span class="tag soon" style="background:rgba(245,158,11,.1);color:#F59E0B;">敬请期待</span>
       </div>
     </div>
   </div>
 </section>
 
 <!-- 架构 -->
-<section id="arch" class="arch sec-cover" style="background:linear-gradient(180deg,transparent 0%,rgba(59,130,246,.04) 15%,rgba(59,130,246,.06) 50%,rgba(59,130,246,.04) 85%,transparent 100%);">
+<section id="arch" class="arch reveal">
   <div class="wrap">
     <div class="sec-head">
+      <div class="label">// 02 — ARCHITECTURE</div>
       <h2>极简架构，极致简单</h2>
       <p>一个二进制文件，前端资源编译期内嵌。下载、解压、运行——三步上线。</p>
     </div>
-    <div class="arch-flow sec-cover-grid">
-      <div class="arch-node pop-item pop-in">
-        <div class="icon"><svg width="40" height="40" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M7 9.5h1m2-3L11.5 8L10 9.5m-4-3L4.5 8L6 9.5m1-3h2M7 8h2m-6.5 5.5h11v-11h-11z"/></svg></div>
+    <div class="arch-flow">
+      <div class="arch-node">
+        <div class="icon"><svg width="32" height="32" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 9.5h1m2-3L11.5 8L10 9.5m-4-3L4.5 8L6 9.5m1-3h2M7 8h2m-6.5 5.5h11v-11h-11z"/></svg></div>
         <div class="title">单二进制</div>
         <div class="sub">Go 静态编译</div>
       </div>
       <div class="arch-arrow">→</div>
-      <div class="arch-node pop-item pop-in">
-        <div class="icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15v-5h8v5zm-6 5q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm0-2h16V8H4z"/></svg></div>
+      <div class="arch-node">
+        <div class="icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15v-5h8v5zm-6 5q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm0-2h16V8H4z"/></svg></div>
         <div class="title">内嵌前端</div>
         <div class="sub">//go:embed web</div>
       </div>
       <div class="arch-arrow">→</div>
-      <div class="arch-node pop-item pop-in">
-        <div class="icon"><svg width="40" height="40" viewBox="0 0 32 32" fill="#3B82F6"><path d="M16 2a14 14 0 1 0 14 14A14 14 0 0 0 16 2m11.3 10h-5.64a22.5 22.5 0 0 0-2.705-7.616A12.03 12.03 0 0 1 27.3 12M20 16c0 .693-.037 1.357-.094 2h-7.811A22 22 0 0 1 12 16c0-.693.037-1.357.094-2h7.811c.058.643.095 1.307.095 2m-4 12c-.115 0-.226-.014-.34-.017A20.4 20.4 0 0 1 12.368 20h7.264a20.4 20.4 0 0 1-3.292 7.983c-.114.003-.225.017-.34.017m-3.632-16a20.4 20.4 0 0 1 3.292-7.983c.114-.003.225-.017.34-.017s.226.014.34.017A20.4 20.4 0 0 1 19.632 12Zm.683-7.618A22.4 22.4 0 0 0 10.339 12H4.7a12.03 12.03 0 0 1 8.35-7.618ZM4.18 14h5.91c-.052.647-.091 1.307-.091 2s.039 1.353.091 2H4.18a11.2 11.2 0 0 1 0-4m.52 6h5.638a22.4 22.4 0 0 0 2.712 7.618A12.03 12.03 0 0 1 4.7 20m14.255 7.616A22.5 22.5 0 0 0 21.661 20H27.3a12.03 12.03 0 0 1-8.344 7.616ZM27.819 18h-5.91c.052-.647.091-1.307.091-2s-.039-1.353-.091-2h5.91a11.2 11.2 0 0 1 0 4"/></svg></div>
+      <div class="arch-node">
+        <div class="icon"><svg width="32" height="32" viewBox="0 0 32 32" fill="#3B82F6"><path d="M16 2a14 14 0 1 0 14 14A14 14 0 0 0 16 2m11.3 10h-5.64a22.5 22.5 0 0 0-2.705-7.616A12.03 12.03 0 0 1 27.3 12M20 16c0 .693-.037 1.357-.094 2h-7.811A22 22 0 0 1 12 16c0-.693.037-1.357.094-2h7.811c.058.643.095 1.307.095 2m-4 12c-.115 0-.226-.014-.34-.017A20.4 20.4 0 0 1 12.368 20h7.264a20.4 20.4 0 0 1-3.292 7.983c-.114.003-.225.017-.34.017m-3.632-16a20.4 20.4 0 0 1 3.292-7.983c.114-.003.225-.017.34-.017s.226.014.34.017A20.4 20.4 0 0 1 19.632 12Zm.683-7.618A22.4 22.4 0 0 0 10.339 12H4.7a12.03 12.03 0 0 1 8.35-7.618ZM4.18 14h5.91c-.052.647-.091 1.307-.091 2s.039 1.353.091 2H4.18a11.2 11.2 0 0 1 0-4m.52 6h5.638a22.4 22.4 0 0 0 2.712 7.618A12.03 12.03 0 0 1 4.7 20m14.255 7.616A22.5 22.5 0 0 0 21.661 20H27.3a12.03 12.03 0 0 1-8.344 7.616ZM27.819 18h-5.91c.052-.647.091-1.307.091-2s-.039-1.353-.091-2h5.91a11.2 11.2 0 0 1 0 4"/></svg></div>
         <div class="title">HTTP 服务</div>
-        <div class="sub">默认 18091</div>
+        <div class="sub">默认 :18091</div>
       </div>
       <div class="arch-arrow">→</div>
-      <div class="arch-node pop-item pop-in">
-        <div class="icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M7 21V3zm5.713-15.288Q13 5.425 13 5t-.288-.712T12 4t-.712.288T11 5t.288.713T12 6t.713-.288M7 23q-.825 0-1.412-.587T5 21V3q0-.825.588-1.412T7 1h10q.825 0 1.413.588T19 3v3.1q.45.175.725.55T20 7.5v2q0 .475-.275.85T19 10.9V13h-2V3H7v18h2v2zm7.6-.4L11 19l3.6-3.6l1.4 1.425L13.825 19L16 21.175zm4.8 0L18 21.175L20.175 19L18 16.825l1.4-1.425L23 19z"/></svg></div>
+      <div class="arch-node">
+        <div class="icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M7 21V3zm5.713-15.288Q13 5.425 13 5t-.288-.712T12 4t-.712.288T11 5t.288.713T12 6t.713-.288M7 23q-.825 0-1.412-.587T5 21V3q0-.825.588-1.412T7 1h10q.825 0 1.413.588T19 3v3.1q.45.175.725.55T20 7.5v2q0 .475-.275.85T19 10.9V13h-2V3H7v18h2v2zm7.6-.4L11 19l3.6-3.6l1.4 1.425L13.825 19L16 21.175zm4.8 0L18 21.175L20.175 19L18 16.825l1.4-1.425L23 19z"/></svg></div>
         <div class="title">双端覆盖</div>
         <div class="sub">Web + APP</div>
       </div>
     </div>
     <div class="code-block">
       <span class="cmt"># 下载后直接运行，无需安装任何依赖</span><br>
-      <span class="cmd">./yunsho-server</span> <span class="arg">-data</span> /opt/yunsho/data<br>
+      <span class="cmd">./yunsho-server</span> <span class="arg">-data</span> <span class="val">/opt/yunsho/data</span><br>
       <span class="cmt"># 浏览器打开 http://your-ip:18091 即可使用</span>
     </div>
-    <div style="text-align:center; margin-top:32px;">
-      <div style="display:inline-flex; gap:32px; flex-wrap:wrap; justify-content:center; color:var(--text-3); font-size:14px;">
-        <span>✅ Linux x86_64 / ARM64</span>
-        <span>✅ macOS (Apple Silicon)</span>
-        <span>✅ Docker 一键部署</span>
-        <span>✅ systemd 服务托管</span>
-        <span>✅ 零运行时依赖</span>
-      </div>
+    <div class="arch-platforms">
+      <span>Linux x86_64 / ARM64</span>
+      <span>macOS (Apple Silicon)</span>
+      <span>Docker 一键部署</span>
+      <span>systemd 服务托管</span>
+      <span>零运行时依赖</span>
     </div>
   </div>
 </section>
 
 <!-- 截图 -->
-<section id="screenshots" style="padding-bottom:32px;">
+<section id="screenshots" class="reveal">
   <div class="wrap">
     <div class="sec-head">
+      <div class="label">// 03 — INTERFACE</div>
       <h2>统一体验，双端协同</h2>
       <p>Web 端表格+侧栏适合深度运维，移动端卡片流适合随时查看。同一套后端，数据实时同步。</p>
     </div>
     <div class="shots">
-      <div class="shot">
+      <div class="shot pop-in">
         <div class="shot-body">
-          <h4>Web 监控大屏</h4>
-          <p>实时数据采集 · 多节点聚合 · 告警可视化</p>
+          <div class="label">WEB · 监控大屏</div>
+          <h4>实时数据采集 · 多节点聚合 · 告警可视化</h4>
+          <p>CPU/内存/磁盘/网络实时采集，多节点聚合视图，告警事件流。</p>
           <div class="shot-tags">
             <span class="shot-tag">监控大盘</span>
             <span class="shot-tag">节点状态</span>
             <span class="shot-tag">告警中心</span>
           </div>
         </div>
-        <img src="screenshot-web.png" alt="监控大屏" style="width:100%;display:block;">
+        <img src="screenshot-web.png" alt="监控大屏" loading="lazy">
       </div>
-      <div class="shot">
-        <div class="shot-body">
-          <h4>移动APP</h4>
-          <p>Flutter 原生应用，Android / iOS 双端体验</p>
-          <div class="shot-tags">
+      <div class="shot pop-in" style="display:flex;flex-direction:column;">
+        <div class="shot-body" style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:200px;">
+          <div style="width:64px;height:64px;border-radius:16px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.15);display:grid;place-items:center;margin-bottom:20px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          </div>
+          <div class="label">MOBILE · 原生 APP</div>
+          <h4>Flutter 原生应用，Android / iOS 双端体验</h4>
+          <p>底部 Tab 导航、卡片流交互、离线缓存、连接自动重试。</p>
+          <div class="shot-tags" style="justify-content:center;">
             <span class="shot-tag soon">敬请期待</span>
           </div>
         </div>
@@ -472,53 +537,42 @@ section { padding: 100px 0; position: relative; }
 </section>
 
 <!-- 下载 -->
-<section id="download" class="sec-cover" style="padding-top:32px;padding-bottom:48px;">
+<section id="download" class="reveal" style="padding-top:48px;padding-bottom:56px;">
   <div class="wrap">
     <div class="sec-head">
+      <div class="label">// 04 — DEPLOY</div>
       <h2>立即部署</h2>
       <p>选择你的平台，下载最新版本。三步上线：下载 → 解压 → 运行。</p>
     </div>
-    <div class="dl-grid sec-cover-grid">
-      <div class="dl-card pop-item pop-in">
-        <div class="dl-icon">
-        <svg width="36" height="36" viewBox="0 0 14 14" fill="#3B82F6" xmlns="http://www.w3.org/2000/svg">
-          <path d="m 6.2950744,3.7524571 q -0.0736,0.0067 -0.10379,0.07031 -0.0301,0.06361 -0.0569,0.06361 -0.0335,0.0067 -0.0335,-0.03348 0,-0.08035 0.12722,-0.100439 h 0.067 z m 0.58255,0.09374 q -0.0268,0.0067 -0.077,-0.04352 -0.0502,-0.05022 -0.11717,-0.03013 0.1607,-0.07366 0.21426,0.01339 0.0201,0.04018 -0.0201,0.06026 z m -2.35027,2.859161 q -0.0268,-0.0067 -0.0402,0.02009 -0.0134,0.02678 -0.0301,0.0837 -0.0167,0.05691 -0.0368,0.0904 -0.0201,0.03348 -0.067,0.08705 -0.0469,0.06696 -0.007,0.08035 0.0268,0.0067 0.0837,-0.04687 0.0569,-0.05357 0.0837,-0.120527 0.007,-0.02009 0.0134,-0.04687 0.007,-0.02678 0.0134,-0.04017 0.007,-0.01339 0.01,-0.03013 0.003,-0.01674 0.003,-0.02678 v -0.02009 l -0.007,-0.01674 -0.0201,-0.01339 z m 5.7250096,2.403838 q 0,-0.120527 -0.3682696,-0.281229 0.0268,-0.10044 0.0502,-0.184139 0.0234,-0.0837 0.0335,-0.174094 0.01,-0.0904 0.0201,-0.143962 0.0101,-0.05357 0.003,-0.150658 -0.007,-0.09709 -0.007,-0.130571 0,-0.03348 -0.0234,-0.14731 -0.0234,-0.113831 -0.0268,-0.137267 -0.003,-0.02344 -0.0335,-0.167398 -0.0301,-0.143962 -0.0368,-0.177442 -0.067,-0.321404 -0.31471,-0.68968 -0.24775,-0.368276 -0.48211,-0.502195 0.16071,0.133919 0.38167,0.555762 0.5825496,1.08474 0.36158,1.861468 -0.0737,0.267837 -0.33479,0.281229 -0.20758,0.02678 -0.2578,-0.123875 -0.0502,-0.150658 -0.0536,-0.55911 -0.003,-0.408451 -0.077,-0.716464 -0.0603,-0.261141 -0.13057,-0.462019 -0.0703,-0.200878 -0.13057,-0.304664 -0.0603,-0.103787 -0.10379,-0.164051 -0.0435,-0.06026 -0.087,-0.100438 -0.0435,-0.04018 -0.0502,-0.04687 -0.0937,-0.415148 -0.20758,-0.689681 -0.11383,-0.274532 -0.19753,-0.374972 -0.0837,-0.100438 -0.15735,-0.220965 -0.0737,-0.120527 -0.10044,-0.267837 -0.0268,-0.140615 0.0402,-0.358232 0.067,-0.217618 0.0301,-0.331449 -0.0368,-0.11383 -0.29797,-0.167398 -0.10044,-0.02009 -0.29797,-0.120526 -0.19753,-0.100439 -0.2377,-0.107135 -0.0536,-0.0067 -0.0737,-0.174094 -0.0201,-0.167398 0.0536,-0.341492 0.0737,-0.174095 0.24105,-0.18079 0.24775,-0.02009 0.34149,0.200877 0.0937,0.220965 0.0268,0.388364 -0.0737,0.127223 -0.0134,0.177442 0.0603,0.05022 0.20087,0.0033 0.0871,-0.02678 0.0871,-0.241053 v -0.24775 q -0.0335,-0.200878 -0.0904,-0.334796 -0.0569,-0.133918 -0.14061,-0.204226 -0.0837,-0.07031 -0.15735,-0.100439 -0.0737,-0.03013 -0.18079,-0.05022 -0.71647,0.05357 -0.59594,0.897254 0,0.100439 -0.007,0.100439 -0.0603,-0.06026 -0.19753,-0.07031 -0.13726,-0.01004 -0.22096,0.0033 -0.0837,0.01339 -0.10379,-0.03348 0.007,-0.381668 -0.10713,-0.602634 -0.11383,-0.220965 -0.30132,-0.227661 -0.18079,-0.0067 -0.27788,0.184138 -0.0971,0.190834 -0.11048,0.398408 -0.007,0.100439 0.0234,0.247749 0.0301,0.14731 0.087,0.251098 0.0569,0.103786 0.10379,0.09039 0.067,-0.02009 0.10713,-0.09374 0.0268,-0.06026 -0.0469,-0.05357 -0.0469,0 -0.10379,-0.09709 -0.0569,-0.09709 -0.0636,-0.224314 -0.007,-0.14731 0.0603,-0.247749 0.067,-0.100439 0.22767,-0.09374 0.11383,0 0.18079,0.140615 0.0669,0.140614 0.0636,0.26114 -0.003,0.120527 -0.0101,0.147311 -0.14731,0.100439 -0.20757,0.194182 -0.0536,0.08035 -0.18414,0.157355 -0.13057,0.077 -0.13727,0.0837 -0.087,0.09374 -0.10378,0.18079 -0.0167,0.08705 0.0502,0.120526 0.0937,0.05357 0.1674,0.130571 0.0737,0.077 0.10713,0.127222 0.0335,0.05022 0.12387,0.08705 0.0904,0.03683 0.23771,0.04352 0.31471,0.01339 0.68298,-0.100439 0.0134,-0.0067 0.15401,-0.04687 0.14062,-0.04018 0.23101,-0.07031 0.0904,-0.03013 0.19753,-0.08705 0.10714,-0.05692 0.14061,-0.117179 0.0603,-0.09374 0.13392,-0.05357 0.0335,0.02009 0.0435,0.05692 0.01,0.03683 -0.0201,0.08035 -0.0301,0.04352 -0.11048,0.06361 -0.13392,0.04018 -0.37832,0.143962 -0.24441,0.103787 -0.30467,0.130571 -0.29462,0.127223 -0.46871,0.154006 -0.1674,0.03348 -0.52898,-0.01339 -0.067,-0.01339 -0.0603,0.01339 0.007,0.02678 0.11383,0.127223 0.16739,0.154006 0.44862,0.14731 0.11383,-0.0067 0.24106,-0.04687 0.12722,-0.04018 0.24105,-0.09374 0.11383,-0.05357 0.22431,-0.117179 0.11049,-0.06361 0.20088,-0.11383 0.0904,-0.05022 0.16405,-0.08035 0.0737,-0.03013 0.11718,-0.01674 0.0435,0.01339 0.0569,0.07366 0,0.01339 -0.007,0.03013 -0.007,0.01674 -0.0268,0.03348 -0.0201,0.01674 -0.0402,0.03013 -0.0201,0.01339 -0.0569,0.03348 -0.0368,0.02009 -0.0603,0.03013 -0.0234,0.01004 -0.067,0.03348 -0.0435,0.02343 -0.0636,0.03013 -0.18748,0.09374 -0.45197,0.294621 -0.26449,0.200877 -0.44528,0.287925 -0.18079,0.08705 -0.3281,0.0067 -0.14062,-0.07366 -0.42185,-0.488803 -0.14731,-0.207574 -0.1674,-0.14731 -0.007,0.02009 -0.007,0.06696 0,0.167398 -0.10044,0.37832 -0.10044,0.210921 -0.19753,0.371624 -0.0971,0.160702 -0.14061,0.388363 -0.0435,0.227662 0.077,0.421844 -0.15401,0.04018 -0.4185,0.602633 -0.26449,0.562458 -0.31805,0.944126 -0.0134,0.120527 -0.0101,0.462019 0.003,0.341492 -0.0368,0.395059 -0.0536,0.160702 -0.19419,0.02009 -0.21427,-0.207574 -0.24105,-0.629417 -0.0134,-0.187486 0.0268,-0.374972 0.0268,-0.127222 -0.007,-0.120526 l -0.0268,0.03348 q -0.24105,0.435235 0.067,1.111524 0.0335,0.08035 0.1674,0.187486 0.13392,0.107135 0.1607,0.133918 0.13392,0.154006 0.69638,0.6059819 0.56246,0.451975 0.62272,0.512238 0.10714,0.100439 0.11718,0.254445 0.01,0.154007 -0.0937,0.287925 -0.10379,0.133919 -0.30467,0.154006 0.0536,0.10044 0.19418,0.297969 0.14062,0.19753 0.18749,0.36158 0.0469,0.164051 0.0469,0.472063 0.30801,-0.160702 0.0469,-0.616025 -0.0268,-0.05357 -0.0703,-0.107135 -0.0435,-0.05357 -0.0636,-0.08035 -0.0201,-0.02678 -0.0134,-0.04017 0.0201,-0.03348 0.0871,-0.06361 0.067,-0.03013 0.13392,0.01674 0.30801,0.348188 1.11152,0.241053 0.89056,-0.100439 1.18518,-0.582545 0.15401,-0.254446 0.22766,-0.200878 0.0804,0.04018 0.067,0.348188 -0.007,0.167398 -0.154,0.616025 -0.0603,0.154007 -0.0402,0.251098 0.0201,0.09709 0.1607,0.103786 0.0201,-0.127222 0.0971,-0.515586 0.077,-0.388363 0.0904,-0.602633 0.0134,-0.140614 -0.0435,-0.492151 -0.0569,-0.351536 -0.0502,-0.6495049 0.007,-0.297969 0.154,-0.472063 0.10044,-0.120527 0.34149,-0.120527 0.007,-0.247748 0.23101,-0.354884 0.22432,-0.107134 0.48546,-0.07031 0.2611396,0.03683 0.4017496,0.150659 z M 6.0473244,3.5716641 q 0.0201,-0.11383 -0.0167,-0.200878 -0.0368,-0.08705 -0.077,-0.100438 -0.0603,-0.01339 -0.0603,0.04687 0.0134,0.03348 0.0335,0.04018 0.0669,0 0.0469,0.10044 -0.0201,0.133918 0.0536,0.133918 0.0201,0 0.0201,-0.02009 z m 2.80559,1.319098 q -0.0134,-0.05357 -0.0435,-0.077 -0.0301,-0.02344 -0.087,-0.03348 -0.0569,-0.01004 -0.0971,-0.03683 -0.0335,-0.02009 -0.0636,-0.05357 -0.0301,-0.03348 -0.0469,-0.05357 -0.0167,-0.02009 -0.0368,-0.04352 -0.0201,-0.02344 -0.0268,-0.02678 -0.007,-0.0033 -0.0268,0.01004 -0.0937,0.107135 0.0469,0.291273 0.14061,0.184138 0.26114,0.210922 0.0603,0.0067 0.0971,-0.05357 0.0368,-0.06026 0.0234,-0.133918 z m -1.19187,-1.426233 q 0,-0.07366 -0.0335,-0.13057 -0.0335,-0.05691 -0.0736,-0.0837 -0.0402,-0.02678 -0.0603,-0.02009 -0.0937,0.0067 -0.0469,0.04687 l 0.0268,0.01339 q 0.0937,0.02678 0.12053,0.207574 0,0.02009 0.0536,-0.01339 z m 0.36158,-1.56015 q 0,-0.01339 -0.0167,-0.03348 -0.0167,-0.02009 -0.0603,-0.04687 -0.0435,-0.02678 -0.0636,-0.04018 -0.10044,-0.100439 -0.16071,-0.100439 -0.0603,0.0067 -0.077,0.05022 -0.0167,0.04352 -0.007,0.08705 0.0101,0.04352 -0.003,0.0837 -0.007,0.02678 -0.0402,0.07031 -0.0335,0.04352 -0.0402,0.06026 -0.007,0.01674 0.0201,0.05692 0.0268,0.02009 0.0536,0 0.0268,-0.02009 0.0737,-0.06026 0.0469,-0.04018 0.10043,-0.06026 0.007,-0.0067 0.0603,-0.0067 0.0536,0 0.10044,-0.01339 0.0469,-0.01339 0.0603,-0.04687 z m 3.7831996,8.9792369 q 0.13392,0.08035 0.20757,0.164051 0.0737,0.0837 0.0804,0.160702 0.007,0.077 -0.0167,0.150658 -0.0234,0.07366 -0.10378,0.147311 -0.0804,0.07365 -0.15736,0.13057 -0.077,0.05692 -0.20088,0.123874 -0.12387,0.06696 -0.21092,0.110483 -0.087,0.04352 -0.21427,0.103788 -0.12722,0.06026 -0.18079,0.08705 -0.25444,0.127223 -0.5725,0.374972 -0.31805,0.24775 -0.5055396,0.42854 -0.11383,0.107134 -0.45532,0.13057 -0.3415,0.02344 -0.59594,-0.09709 -0.12053,-0.06026 -0.19753,-0.157354 -0.077,-0.09709 -0.11048,-0.170746 -0.0335,-0.07366 -0.14731,-0.130571 -0.11384,-0.05691 -0.31471,-0.06361 -0.29462,-0.0067 -0.87047,-0.0067 -0.12723,0 -0.38167,0.01004 -0.25445,0.01004 -0.38836,0.01674 -0.29463,0.0067 -0.53233,0.100439 -0.23771,0.09374 -0.35823,0.200878 -0.12053,0.107134 -0.29128,0.190833 -0.17074,0.0837 -0.35823,0.077 -0.19418,-0.0067 -0.74325,-0.207573 -0.54906,-0.200878 -0.9776,-0.287925 -0.12722,-0.02678 -0.34149,-0.06361 -0.21427,-0.03683 -0.3348,-0.06026 -0.12053,-0.02344 -0.26449,-0.06361 -0.14396,-0.04018 -0.22431,-0.09709 -0.0804,-0.05692 -0.11383,-0.130571 -0.067,-0.154006 0.0469,-0.445279 0.11383,-0.291272 0.12052,-0.364928 0.007,-0.107134 -0.0268,-0.267836 -0.0335,-0.160703 -0.067,-0.284578 -0.0335,-0.123875 -0.0301,-0.244401 0.003,-0.120527 0.0703,-0.18079 0.0937,-0.08035 0.38167,-0.09374 0.28792,-0.01339 0.40175,-0.08035 0.20088,-0.1205269 0.28123,-0.2343579 0.0803,-0.113831 0.0803,-0.341492 0.14062,0.4888029 -0.21427,0.7097679 -0.21427,0.133919 -0.55576,0.100439 -0.22766,-0.02009 -0.28793,0.06696 -0.087,0.10044 0.0335,0.381668 0.0134,0.04018 0.0536,0.120527 0.0402,0.08035 0.0569,0.120527 0.0167,0.04018 0.0301,0.113831 0.0134,0.07366 0.007,0.14731 0,0.100439 -0.11383,0.3281 -0.11383,0.227662 -0.0937,0.321405 0.0201,0.113831 0.24775,0.174094 0.13392,0.04018 0.56581,0.123875 0.43188,0.0837 0.66624,0.137266 0.1607,0.04018 0.4955,0.147311 0.3348,0.107134 0.55241,0.154006 0.21762,0.04687 0.37163,0.02678 0.28792,-0.04018 0.43188,-0.187486 0.14397,-0.147311 0.15401,-0.321405 0.01,-0.174094 -0.0502,-0.391712 -0.0603,-0.217617 -0.12722,-0.348188 -0.067,-0.13057 -0.13392,-0.244401 -0.81021,-1.2722259 -1.13161,-1.6204149 -0.45532,-0.495498 -0.75664,-0.267836 -0.0737,0.06026 -0.10044,-0.10044 -0.0201,-0.107134 -0.0134,-0.254444 0.007,-0.194183 0.067,-0.348189 0.0603,-0.154006 0.1607,-0.314708 0.10044,-0.160702 0.14731,-0.281229 0.0536,-0.140615 0.17744,-0.482107 0.12388,-0.341493 0.19753,-0.522282 0.0737,-0.18079 0.20088,-0.408452 0.12722,-0.227661 0.26114,-0.36158 0.73655,-0.957517 0.8303,-1.305705 -0.0804,-0.749945 -0.10714,-2.075738 -0.0134,-0.602633 0.1607,-1.014433 0.1741,-0.411799 0.70977,-0.699724 0.26114,-0.140615 0.69638,-0.140615 0.35488,-0.0067 0.70977,0.0904 0.35488,0.09709 0.59593,0.277881 0.38167,0.281229 0.61268,0.813556 0.23101,0.532326 0.19753,0.987648 -0.0335,0.636114 0.20088,1.432929 0.22766,0.75664 0.89056,1.459712 0.3682696,0.39506 0.6662396,1.091436 0.29797,0.696376 0.39841,1.278922 0.0536,0.3281 0.0335,0.565806 -0.0201,0.237705 -0.0804,0.371624 -0.0603,0.133918 -0.13392,0.14731 -0.067,0.01339 -0.15736,0.127223 -0.0904,0.11383 -0.18079,0.237705 -0.0904,0.1238749 -0.27118,0.2243139 -0.18079,0.100439 -0.4084496,0.09374 -0.12053,-0.0067 -0.21092,-0.03348 -0.0904,-0.02678 -0.15066,-0.0904 -0.0603,-0.06361 -0.0904,-0.1037869 -0.0301,-0.04018 -0.077,-0.137267 -0.0469,-0.09709 -0.0603,-0.13057 -0.14731,-0.247749 -0.27454,-0.200878 -0.12722,0.04687 -0.18748,0.328101 -0.0603,0.2812289 0.0469,0.6495049 0.13392,0.468715 0.007,1.305705 -0.0669,0.435236 0.12053,0.672941 0.18749,0.237706 0.4888,0.220965 0.30132,-0.01674 0.5691596,-0.237705 0.39506,-0.3281 0.59928,-0.445279 0.20423,-0.117179 0.69303,-0.284577 0.35489,-0.120527 0.51559,-0.244401 0.1607,-0.123875 0.12387,-0.23101 -0.0368,-0.107134 -0.1674,-0.190833 -0.13057,-0.0837 -0.34484,-0.157355 -0.22096,-0.07366 -0.33144,-0.321405 -0.11049,-0.247748 -0.10044,-0.485454 0.01,-0.2377049 0.10378,-0.3180569 0.007,0.207574 0.0536,0.3783199 0.0469,0.170747 0.0971,0.271185 0.0502,0.100439 0.13727,0.190834 0.0871,0.0904 0.14061,0.127223 0.0536,0.03683 0.14397,0.08705 0.0904,0.05022 0.11048,0.06361 z"/>
-        </svg>
-        <span class="dl-arch">arm64</span>
-      </div>
+    <div class="dl-grid">
+      <div class="dl-card pop-in">
+        <div class="arch-label">LINUX · x86_64</div>
         <h3>Linux x86_64</h3>
         <div class="ver">tar.gz</div>
         <a href="#" id="dl-amd64" class="dl-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           下载
         </a>
       </div>
-      <div class="dl-card pop-item pop-in">
-        <div class="dl-icon">
-        <svg width="36" height="36" viewBox="0 0 14 14" fill="#3B82F6" xmlns="http://www.w3.org/2000/svg">
-          <path d="m 6.2950744,3.7524571 q -0.0736,0.0067 -0.10379,0.07031 -0.0301,0.06361 -0.0569,0.06361 -0.0335,0.0067 -0.0335,-0.03348 0,-0.08035 0.12722,-0.100439 h 0.067 z m 0.58255,0.09374 q -0.0268,0.0067 -0.077,-0.04352 -0.0502,-0.05022 -0.11717,-0.03013 0.1607,-0.07366 0.21426,0.01339 0.0201,0.04018 -0.0201,0.06026 z m -2.35027,2.859161 q -0.0268,-0.0067 -0.0402,0.02009 -0.0134,0.02678 -0.0301,0.0837 -0.0167,0.05691 -0.0368,0.0904 -0.0201,0.03348 -0.067,0.08705 -0.0469,0.06696 -0.007,0.08035 0.0268,0.0067 0.0837,-0.04687 0.0569,-0.05357 0.0837,-0.120527 0.007,-0.02009 0.0134,-0.04687 0.007,-0.02678 0.0134,-0.04017 0.007,-0.01339 0.01,-0.03013 0.003,-0.01674 0.003,-0.02678 v -0.02009 l -0.007,-0.01674 -0.0201,-0.01339 z m 5.7250096,2.403838 q 0,-0.120527 -0.3682696,-0.281229 0.0268,-0.10044 0.0502,-0.184139 0.0234,-0.0837 0.0335,-0.174094 0.01,-0.0904 0.0201,-0.143962 0.0101,-0.05357 0.003,-0.150658 -0.007,-0.09709 -0.007,-0.130571 0,-0.03348 -0.0234,-0.14731 -0.0234,-0.113831 -0.0268,-0.137267 -0.003,-0.02344 -0.0335,-0.167398 -0.0301,-0.143962 -0.0368,-0.177442 -0.067,-0.321404 -0.31471,-0.68968 -0.24775,-0.368276 -0.48211,-0.502195 0.16071,0.133919 0.38167,0.555762 0.5825496,1.08474 0.36158,1.861468 -0.0737,0.267837 -0.33479,0.281229 -0.20758,0.02678 -0.2578,-0.123875 -0.0502,-0.150658 -0.0536,-0.55911 -0.003,-0.408451 -0.077,-0.716464 -0.0603,-0.261141 -0.13057,-0.462019 -0.0703,-0.200878 -0.13057,-0.304664 -0.0603,-0.103787 -0.10379,-0.164051 -0.0435,-0.06026 -0.087,-0.100438 -0.0435,-0.04018 -0.0502,-0.04687 -0.0937,-0.415148 -0.20758,-0.689681 -0.11383,-0.274532 -0.19753,-0.374972 -0.0837,-0.100438 -0.15735,-0.220965 -0.0737,-0.120527 -0.10044,-0.267837 -0.0268,-0.140615 0.0402,-0.358232 0.067,-0.217618 0.0301,-0.331449 -0.0368,-0.11383 -0.29797,-0.167398 -0.10044,-0.02009 -0.29797,-0.120526 -0.19753,-0.100439 -0.2377,-0.107135 -0.0536,-0.0067 -0.0737,-0.174094 -0.0201,-0.167398 0.0536,-0.341492 0.0737,-0.174095 0.24105,-0.18079 0.24775,-0.02009 0.34149,0.200877 0.0937,0.220965 0.0268,0.388364 -0.0737,0.127223 -0.0134,0.177442 0.0603,0.05022 0.20087,0.0033 0.0871,-0.02678 0.0871,-0.241053 v -0.24775 q -0.0335,-0.200878 -0.0904,-0.334796 -0.0569,-0.133918 -0.14061,-0.204226 -0.0837,-0.07031 -0.15735,-0.100439 -0.0737,-0.03013 -0.18079,-0.05022 -0.71647,0.05357 -0.59594,0.897254 0,0.100439 -0.007,0.100439 -0.0603,-0.06026 -0.19753,-0.07031 -0.13726,-0.01004 -0.22096,0.0033 -0.0837,0.01339 -0.10379,-0.03348 0.007,-0.381668 -0.10713,-0.602634 -0.11383,-0.220965 -0.30132,-0.227661 -0.18079,-0.0067 -0.27788,0.184138 -0.0971,0.190834 -0.11048,0.398408 -0.007,0.100439 0.0234,0.247749 0.0301,0.14731 0.087,0.251098 0.0569,0.103786 0.10379,0.09039 0.067,-0.02009 0.10713,-0.09374 0.0268,-0.06026 -0.0469,-0.05357 -0.0469,0 -0.10379,-0.09709 -0.0569,-0.09709 -0.0636,-0.224314 -0.007,-0.14731 0.0603,-0.247749 0.067,-0.100439 0.22767,-0.09374 0.11383,0 0.18079,0.140615 0.0669,0.140614 0.0636,0.26114 -0.003,0.120527 -0.0101,0.147311 -0.14731,0.100439 -0.20757,0.194182 -0.0536,0.08035 -0.18414,0.157355 -0.13057,0.077 -0.13727,0.0837 -0.087,0.09374 -0.10378,0.18079 -0.0167,0.08705 0.0502,0.120526 0.0937,0.05357 0.1674,0.130571 0.0737,0.077 0.10713,0.127222 0.0335,0.05022 0.12387,0.08705 0.0904,0.03683 0.23771,0.04352 0.31471,0.01339 0.68298,-0.100439 0.0134,-0.0067 0.15401,-0.04687 0.14062,-0.04018 0.23101,-0.07031 0.0904,-0.03013 0.19753,-0.08705 0.10714,-0.05692 0.14061,-0.117179 0.0603,-0.09374 0.13392,-0.05357 0.0335,0.02009 0.0435,0.05692 0.01,0.03683 -0.0201,0.08035 -0.0301,0.04352 -0.11048,0.06361 -0.13392,0.04018 -0.37832,0.143962 -0.24441,0.103787 -0.30467,0.130571 -0.29462,0.127223 -0.46871,0.154006 -0.1674,0.03348 -0.52898,-0.01339 -0.067,-0.01339 -0.0603,0.01339 0.007,0.02678 0.11383,0.127223 0.16739,0.154006 0.44862,0.14731 0.11383,-0.0067 0.24106,-0.04687 0.12722,-0.04018 0.24105,-0.09374 0.11383,-0.05357 0.22431,-0.117179 0.11049,-0.06361 0.20088,-0.11383 0.0904,-0.05022 0.16405,-0.08035 0.0737,-0.03013 0.11718,-0.01674 0.0435,0.01339 0.0569,0.07366 0,0.01339 -0.007,0.03013 -0.007,0.01674 -0.0268,0.03348 -0.0201,0.01674 -0.0402,0.03013 -0.0201,0.01339 -0.0569,0.03348 -0.0368,0.02009 -0.0603,0.03013 -0.0234,0.01004 -0.067,0.03348 -0.0435,0.02343 -0.0636,0.03013 -0.18748,0.09374 -0.45197,0.294621 -0.26449,0.200877 -0.44528,0.287925 -0.18079,0.08705 -0.3281,0.0067 -0.14062,-0.07366 -0.42185,-0.488803 -0.14731,-0.207574 -0.1674,-0.14731 -0.007,0.02009 -0.007,0.06696 0,0.167398 -0.10044,0.37832 -0.10044,0.210921 -0.19753,0.371624 -0.0971,0.160702 -0.14061,0.388363 -0.0435,0.227662 0.077,0.421844 -0.15401,0.04018 -0.4185,0.602633 -0.26449,0.562458 -0.31805,0.944126 -0.0134,0.120527 -0.0101,0.462019 0.003,0.341492 -0.0368,0.395059 -0.0536,0.160702 -0.19419,0.02009 -0.21427,-0.207574 -0.24105,-0.629417 -0.0134,-0.187486 0.0268,-0.374972 0.0268,-0.127222 -0.007,-0.120526 l -0.0268,0.03348 q -0.24105,0.435235 0.067,1.111524 0.0335,0.08035 0.1674,0.187486 0.13392,0.107135 0.1607,0.133918 0.13392,0.154006 0.69638,0.6059819 0.56246,0.451975 0.62272,0.512238 0.10714,0.100439 0.11718,0.254445 0.01,0.154007 -0.0937,0.287925 -0.10379,0.133919 -0.30467,0.154006 0.0536,0.10044 0.19418,0.297969 0.14062,0.19753 0.18749,0.36158 0.0469,0.164051 0.0469,0.472063 0.30801,-0.160702 0.0469,-0.616025 -0.0268,-0.05357 -0.0703,-0.107135 -0.0435,-0.05357 -0.0636,-0.08035 -0.0201,-0.02678 -0.0134,-0.04017 0.0201,-0.03348 0.0871,-0.06361 0.067,-0.03013 0.13392,0.01674 0.30801,0.348188 1.11152,0.241053 0.89056,-0.100439 1.18518,-0.582545 0.15401,-0.254446 0.22766,-0.200878 0.0804,0.04018 0.067,0.348188 -0.007,0.167398 -0.154,0.616025 -0.0603,0.154007 -0.0402,0.251098 0.0201,0.09709 0.1607,0.103786 0.0201,-0.127222 0.0971,-0.515586 0.077,-0.388363 0.0904,-0.602633 0.0134,-0.140614 -0.0435,-0.492151 -0.0569,-0.351536 -0.0502,-0.6495049 0.007,-0.297969 0.154,-0.472063 0.10044,-0.120527 0.34149,-0.120527 0.007,-0.247748 0.23101,-0.354884 0.22432,-0.107134 0.48546,-0.07031 0.2611396,0.03683 0.4017496,0.150659 z M 6.0473244,3.5716641 q 0.0201,-0.11383 -0.0167,-0.200878 -0.0368,-0.08705 -0.077,-0.100438 -0.0603,-0.01339 -0.0603,0.04687 0.0134,0.03348 0.0335,0.04018 0.0669,0 0.0469,0.10044 -0.0201,0.133918 0.0536,0.133918 0.0201,0 0.0201,-0.02009 z m 2.80559,1.319098 q -0.0134,-0.05357 -0.0435,-0.077 -0.0301,-0.02344 -0.087,-0.03348 -0.0569,-0.01004 -0.0971,-0.03683 -0.0335,-0.02009 -0.0636,-0.05357 -0.0301,-0.03348 -0.0469,-0.05357 -0.0167,-0.02009 -0.0368,-0.04352 -0.0201,-0.02344 -0.0268,-0.02678 -0.007,-0.0033 -0.0268,0.01004 -0.0937,0.107135 0.0469,0.291273 0.14061,0.184138 0.26114,0.210922 0.0603,0.0067 0.0971,-0.05357 0.0368,-0.06026 0.0234,-0.133918 z m -1.19187,-1.426233 q 0,-0.07366 -0.0335,-0.13057 -0.0335,-0.05691 -0.0736,-0.0837 -0.0402,-0.02678 -0.0603,-0.02009 -0.0937,0.0067 -0.0469,0.04687 l 0.0268,0.01339 q 0.0937,0.02678 0.12053,0.207574 0,0.02009 0.0536,-0.01339 z m 0.36158,-1.56015 q 0,-0.01339 -0.0167,-0.03348 -0.0167,-0.02009 -0.0603,-0.04687 -0.0435,-0.02678 -0.0636,-0.04018 -0.10044,-0.100439 -0.16071,-0.100439 -0.0603,0.0067 -0.077,0.05022 -0.0167,0.04352 -0.007,0.08705 0.0101,0.04352 -0.003,0.0837 -0.007,0.02678 -0.0402,0.07031 -0.0335,0.04352 -0.0402,0.06026 -0.007,0.01674 0.0201,0.05692 0.0268,0.02009 0.0536,0 0.0268,-0.02009 0.0737,-0.06026 0.0469,-0.04018 0.10043,-0.06026 0.007,-0.0067 0.0603,-0.0067 0.0536,0 0.10044,-0.01339 0.0469,-0.01339 0.0603,-0.04687 z m 3.7831996,8.9792369 q 0.13392,0.08035 0.20757,0.164051 0.0737,0.0837 0.0804,0.160702 0.007,0.077 -0.0167,0.150658 -0.0234,0.07366 -0.10378,0.147311 -0.0804,0.07365 -0.15736,0.13057 -0.077,0.05692 -0.20088,0.123874 -0.12387,0.06696 -0.21092,0.110483 -0.087,0.04352 -0.21427,0.103788 -0.12722,0.06026 -0.18079,0.08705 -0.25444,0.127223 -0.5725,0.374972 -0.31805,0.24775 -0.5055396,0.42854 -0.11383,0.107134 -0.45532,0.13057 -0.3415,0.02344 -0.59594,-0.09709 -0.12053,-0.06026 -0.19753,-0.157354 -0.077,-0.09709 -0.11048,-0.170746 -0.0335,-0.07366 -0.14731,-0.130571 -0.11384,-0.05691 -0.31471,-0.06361 -0.29462,-0.0067 -0.87047,-0.0067 -0.12723,0 -0.38167,0.01004 -0.25445,0.01004 -0.38836,0.01674 -0.29463,0.0067 -0.53233,0.100439 -0.23771,0.09374 -0.35823,0.200878 -0.12053,0.107134 -0.29128,0.190833 -0.17074,0.0837 -0.35823,0.077 -0.19418,-0.0067 -0.74325,-0.207573 -0.54906,-0.200878 -0.9776,-0.287925 -0.12722,-0.02678 -0.34149,-0.06361 -0.21427,-0.03683 -0.3348,-0.06026 -0.12053,-0.02344 -0.26449,-0.06361 -0.14396,-0.04018 -0.22431,-0.09709 -0.0804,-0.05692 -0.11383,-0.130571 -0.067,-0.154006 0.0469,-0.445279 0.11383,-0.291272 0.12052,-0.364928 0.007,-0.107134 -0.0268,-0.267836 -0.0335,-0.160703 -0.067,-0.284578 -0.0335,-0.123875 -0.0301,-0.244401 0.003,-0.120527 0.0703,-0.18079 0.0937,-0.08035 0.38167,-0.09374 0.28792,-0.01339 0.40175,-0.08035 0.20088,-0.1205269 0.28123,-0.2343579 0.0803,-0.113831 0.0803,-0.341492 0.14062,0.4888029 -0.21427,0.7097679 -0.21427,0.133919 -0.55576,0.100439 -0.22766,-0.02009 -0.28793,0.06696 -0.087,0.10044 0.0335,0.381668 0.0134,0.04018 0.0536,0.120527 0.0402,0.08035 0.0569,0.120527 0.0167,0.04018 0.0301,0.113831 0.0134,0.07366 0.007,0.14731 0,0.100439 -0.11383,0.3281 -0.11383,0.227662 -0.0937,0.321405 0.0201,0.113831 0.24775,0.174094 0.13392,0.04018 0.56581,0.123875 0.43188,0.0837 0.66624,0.137266 0.1607,0.04018 0.4955,0.147311 0.3348,0.107134 0.55241,0.154006 0.21762,0.04687 0.37163,0.02678 0.28792,-0.04018 0.43188,-0.187486 0.14397,-0.147311 0.15401,-0.321405 0.01,-0.174094 -0.0502,-0.391712 -0.0603,-0.217617 -0.12722,-0.348188 -0.067,-0.13057 -0.13392,-0.244401 -0.81021,-1.2722259 -1.13161,-1.6204149 -0.45532,-0.495498 -0.75664,-0.267836 -0.0737,0.06026 -0.10044,-0.10044 -0.0201,-0.107134 -0.0134,-0.254444 0.007,-0.194183 0.067,-0.348189 0.0603,-0.154006 0.1607,-0.314708 0.10044,-0.160702 0.14731,-0.281229 0.0536,-0.140615 0.17744,-0.482107 0.12388,-0.341493 0.19753,-0.522282 0.0737,-0.18079 0.20088,-0.408452 0.12722,-0.227661 0.26114,-0.36158 0.73655,-0.957517 0.8303,-1.305705 -0.0804,-0.749945 -0.10714,-2.075738 -0.0134,-0.602633 0.1607,-1.014433 0.1741,-0.411799 0.70977,-0.699724 0.26114,-0.140615 0.69638,-0.140615 0.35488,-0.0067 0.70977,0.0904 0.35488,0.09709 0.59593,0.277881 0.38167,0.281229 0.61268,0.813556 0.23101,0.532326 0.19753,0.987648 -0.0335,0.636114 0.20088,1.432929 0.22766,0.75664 0.89056,1.459712 0.3682696,0.39506 0.6662396,1.091436 0.29797,0.696376 0.39841,1.278922 0.0536,0.3281 0.0335,0.565806 -0.0201,0.237705 -0.0804,0.371624 -0.0603,0.133918 -0.13392,0.14731 -0.067,0.01339 -0.15736,0.127223 -0.0904,0.11383 -0.18079,0.237705 -0.0904,0.1238749 -0.27118,0.2243139 -0.18079,0.100439 -0.4084496,0.09374 -0.12053,-0.0067 -0.21092,-0.03348 -0.0904,-0.02678 -0.15066,-0.0904 -0.0603,-0.06361 -0.0904,-0.1037869 -0.0301,-0.04018 -0.077,-0.137267 -0.0469,-0.09709 -0.0603,-0.13057 -0.14731,-0.247749 -0.27454,-0.200878 -0.12722,0.04687 -0.18748,0.328101 -0.0603,0.2812289 0.0469,0.6495049 0.13392,0.468715 0.007,1.305705 -0.0669,0.435236 0.12053,0.672941 0.18749,0.237706 0.4888,0.220965 0.30132,-0.01674 0.5691596,-0.237705 0.39506,-0.3281 0.59928,-0.445279 0.20423,-0.117179 0.69303,-0.284577 0.35489,-0.120527 0.51559,-0.244401 0.1607,-0.123875 0.12387,-0.23101 -0.0368,-0.107134 -0.1674,-0.190833 -0.13057,-0.0837 -0.34484,-0.157355 -0.22096,-0.07366 -0.33144,-0.321405 -0.11049,-0.247748 -0.10044,-0.485454 0.01,-0.2377049 0.10378,-0.3180569 0.007,0.207574 0.0536,0.3783199 0.0469,0.170747 0.0971,0.271185 0.0502,0.100439 0.13727,0.190834 0.0871,0.0904 0.14061,0.127223 0.0536,0.03683 0.14397,0.08705 0.0904,0.05022 0.11048,0.06361 z"/>
-        </svg>
-        <span class="dl-arch">x86_64</span>
-      </div>
+      <div class="dl-card pop-in">
+        <div class="arch-label">LINUX · arm64</div>
         <h3>Linux ARM64</h3>
         <div class="ver">tar.gz</div>
         <a href="#" id="dl-arm64" class="dl-btn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           下载
         </a>
       </div>
-      
     </div>
   </div>
 </section>
+
+<!-- 页脚 -->
 <footer class="footer">
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a href="#" class="logo">
-          <img src="logo-128.png" alt="云枢面板" style="width:32px;height:32px;border-radius:8px;">
-          云枢面板
-        </a>
+        <a href="#" class="logo"><img src="logo-128.png" alt="云枢面板" style="width:28px;height:28px;border-radius:6px;"> 云枢面板</a>
         <p>服务器统一管理终端。单二进制部署，跨平台运行，Web + APP 双端体验。</p>
       </div>
       <div class="footer-links">
@@ -545,76 +599,39 @@ section { padding: 100px 0; position: relative; }
   </div>
 </footer>
 
-
-
-
 <script>
+/* 导航滚动效果 */
 (function () {
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) {
-    document.querySelectorAll('.sec-cover').forEach(function (el) { el.style.opacity = '1'; el.style.transform = 'none'; });
-    return;
-  }
-  var sections = Array.prototype.slice.call(document.querySelectorAll('section.sec-cover'));
-  if (!sections.length) return;
-  var activeIdx = 0;
-  var ticking = false;
-
-  function update() {
-    ticking = false;
-    var vh = window.innerHeight;
-    var scrollY = window.scrollY;
-    var bestIdx = 0;
-    var bestDist = Infinity;
-    for (var i = 0; i < sections.length; i++) {
-      var rect = sections[i].getBoundingClientRect();
-      var secTop = rect.top + scrollY;
-      var secCenter = secTop + rect.height / 2;
-      var dist = Math.abs(secCenter - (scrollY + vh / 2));
-      if (dist < bestDist) { bestDist = dist; bestIdx = i; }
-    }
-    if (bestIdx === activeIdx) return;
-    activeIdx = bestIdx;
-    sections.forEach(function (el, i) {
-      el.classList.remove('cover-up', 'cover-down', 'cover-hidden');
-      if (i < activeIdx) el.classList.add('cover-up');
-      else if (i > activeIdx) el.classList.add('cover-down');
-    });
-  }
-
+  var nav = document.getElementById('nav');
   function onScroll() {
-    if (!ticking) { requestAnimationFrame(update); ticking = true; }
+    if (window.scrollY > 20) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
   }
   window.addEventListener('scroll', onScroll, { passive: true });
-  update();
+  onScroll();
 })();
 
-// 卡片交错弹出
+/* 滚动揭示 */
 (function () {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var grids = document.querySelectorAll('.feat-grid, .arch-flow, .dl-grid');
-  if (!grids.length) return;
   if (reduce) {
-    grids.forEach(function (g) {
-      g.querySelectorAll('.pop-in').forEach(function (c) { c.classList.add('show'); });
-    });
+    document.querySelectorAll('.reveal, .pop-in').forEach(function (el) { el.classList.add('in-view', 'show'); });
     return;
   }
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
       if (!en.isIntersecting) return;
+      en.target.classList.add('in-view');
       var items = en.target.querySelectorAll('.pop-in');
       items.forEach(function (item, idx) {
-        setTimeout(function () { item.classList.add('show'); }, idx * 80 + 100);
+        setTimeout(function () { item.classList.add('show'); }, idx * 70 + 100);
       });
       io.unobserve(en.target);
     });
-  }, { threshold: 0.15 });
-  grids.forEach(function (g) { io.observe(g); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
 })();
-</script>
 
-<script>
 /* 自动从 Gitee Releases 获取最新版本，更新下载链接 */
 (function () {
   var API = 'https://gitee.com/api/v5/repos/hykc-information/yun-sho-panel/releases/latest';
@@ -626,7 +643,7 @@ section { padding: 100px 0; position: relative; }
     };
     for (var id in map) {
       var el = document.getElementById(id);
-      if (!el) { continue; }
+      if (!el) continue;
       for (var i = 0; i < assets.length; i++) {
         if (map[id].test(assets[i].name)) {
           el.href = assets[i].browser_download_url;

@@ -6,172 +6,197 @@
 <title>使用文档 — 云枢面板 YunSho Panel</title>
 <meta name="description" content="云枢面板使用文档：快速部署、节点接入、功能模块、移动端与开放平台指南。">
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #070B14; --bg-2: #0D1424; --surface: #101A2E; --surface-2: #16223C;
-  --primary: #3B82F6; --accent: #22D3EE; --text: #EDF3FF; --text-2: #93A7C4;
-  --text-3: #5D7291; --line: rgba(255,255,255,.08);
-  --grad: linear-gradient(135deg, #3B82F6, #22D3EE);
-  --r: 18px; --r-s: 10px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  --bg: #0A0D14; --bg-2: #0E1219; --surface: #111721; --surface-2: #1A2230;
+  --surface-grad: linear-gradient(180deg, #131A26 0%, #101620 100%);
+  --accent: #3B82F6; --accent-dim: rgba(59,130,246,.12); --accent-glow: rgba(59,130,246,.25);
+  --steel: #5B9BD5; --steel-dim: rgba(91,155,213,.12);
+  --text: #E6EAF2; --text-2: #8B97AB; --text-3: #525D70;
+  --line: rgba(255,255,255,.06); --line-2: rgba(255,255,255,.1);
+  --success: #4ADE80; --danger: #F87171;
+  --radius: 14px; --radius-s: 8px;
+  --font-display: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
 }
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html { scroll-behavior:smooth; -webkit-font-smoothing:antialiased; }
-body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.6; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); line-height: 1.6; font-size: 16px; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.012) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59,130,246,.04), transparent 60%);
+}
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
-::selection { background: var(--primary); color: #fff; }
+::selection { background: var(--accent); color: #0A0D14; }
+code, pre { font-family: var(--font-mono); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+section { padding: 80px 0; }
 
-.nav {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  backdrop-filter: blur(20px) saturate(1.4);
-  background: rgba(7,11,20,.72); border-bottom: 1px solid var(--line);
-}
-.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; max-width: 1140px; margin: 0 auto; padding: 0 24px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
-.nav-links { display: flex; gap: 4px; }
-.nav-links a { padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--text-2); transition: all .2s; }
+/* 导航 */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; backdrop-filter: blur(16px) saturate(1.3); background: rgba(10,13,20,.78); border-bottom: 1px solid var(--line); transition: background .3s; }
+.nav.scrolled { background: rgba(10,13,20,.94); }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.nav-links { display: flex; gap: 2px; }
+.nav-links a { padding: 7px 14px; border-radius: var(--radius-s); font-size: 13.5px; font-weight: 500; color: var(--text-2); transition: color .2s, background .2s; }
 .nav-links a:hover { color: var(--text); background: rgba(255,255,255,.05); }
-.nav-back {
-  padding: 9px 20px; border-radius: 10px; font-size: 14px; font-weight: 700;
-  background: var(--grad); color: #fff; border: none; cursor: pointer;
-  box-shadow: 0 4px 16px rgba(59,130,246,.3); transition: transform .15s;
-}
-.nav-back:hover { transform: translateY(-1px); }
+.nav-links a.active { color: var(--accent); }
+.nav-back { padding: 8px 18px; border-radius: var(--radius-s); font-size: 13.5px; font-weight: 600; background: linear-gradient(135deg, #3B82F6, #2563EB); color: #fff; border: none; cursor: pointer; transition: transform .15s, box-shadow .2s; font-family: var(--font-body); box-shadow: 0 2px 12px rgba(59,130,246,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.nav-back:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,.4), inset 0 1px 0 rgba(255,255,255,.25); }
 @media (max-width: 640px) { .nav-links { display: none; } }
 
-.wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
-section { padding: 80px 0; }
-@media (max-width: 768px) { section { padding: 48px 0; } }
-
+/* 区块标题 */
 .sec-head { margin-bottom: 40px; }
-.sec-head h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -.5px; margin-bottom: 12px; }
-.sec-head p { color: var(--text-2); font-size: 17px; max-width: 640px; }
+.sec-head .label { font-family: var(--font-mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+.sec-head h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 38px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 12px; }
+.sec-head p { color: var(--text-2); font-size: 16px; max-width: 600px; line-height: 1.6; }
 
 /* 目录 */
 .toc {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 24px 32px; margin-bottom: 48px;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px 24px; margin-bottom: 48px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px;
 }
 .toc a {
-  padding: 10px 14px; border-radius: var(--r-s); font-size: 14px; color: var(--text-2);
-  transition: all .2s; border-left: 2px solid transparent;
+  padding: 10px 14px; border-radius: var(--radius-s); font-size: 13.5px; color: var(--text-2);
+  transition: all .2s; border-left: 2px solid transparent; display: flex; align-items: center; gap: 8px;
 }
-.toc a:hover { color: var(--text); background: rgba(59,130,246,.06); border-left-color: var(--primary); }
+.toc a:hover { color: var(--text); background: rgba(255,255,255,.03); border-left-color: var(--accent); }
+.toc a .num { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+
+/* 分类标题 */
+.cat-title {
+  font-family: var(--font-display); font-size: 20px; font-weight: 600; margin: 48px 0 24px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px;
+}
+.cat-title .num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
 
 /* 步骤 */
 .steps { margin: 24px 0; }
-.step {
-  display: flex; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--line);
-}
+.step { display: flex; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--line); }
 .step:last-child { border-bottom: none; }
 .step-num {
-  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
-  background: var(--grad); color: #fff; font-weight: 800; font-size: 15px;
-  display: grid; place-items: center;
+  flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--radius-s);
+  background: var(--accent-dim); color: var(--accent); font-weight: 700; font-size: 14px;
+  display: grid; place-items: center; font-family: var(--font-mono); border: 1px solid rgba(59,130,246,.2);
 }
-.step-body h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
-.step-body p { color: var(--text-2); font-size: 14px; margin-bottom: 8px; }
+.step-body h3 { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.step-body p { color: var(--text-2); font-size: 14px; margin-bottom: 8px; line-height: 1.65; }
 
+/* 代码块 */
 pre {
-  background: #0a0f1a; border: 1px solid var(--line); border-radius: var(--r-s);
-  padding: 16px; font-family: var(--mono); font-size: 13px; color: var(--text-2);
-  overflow-x: auto; margin: 12px 0; line-height: 1.7;
+  background: #070A10; border: 1px solid var(--line); border-radius: var(--radius-s);
+  padding: 16px 20px; font-family: var(--font-mono); font-size: 13px; color: var(--text-2);
+  overflow-x: auto; margin: 12px 0; line-height: 1.8;
 }
 pre .cmt { color: var(--text-3); }
 pre .cmd { color: var(--accent); }
-pre .arg { color: var(--primary); }
+pre .arg { color: var(--steel); }
 
 /* 模块卡片 */
-.mod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 24px; }
-/* 屏幕自适应 */
+.mod-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+.mod-card {
+  background: var(--surface-grad); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 24px; transition: border-color .25s, transform .25s, box-shadow .25s; position: relative; overflow: hidden;
+}
+.mod-card::before {
+  content: ""; position: absolute; inset: 0; border-radius: var(--radius); padding: 1px;
+  background: linear-gradient(135deg, rgba(59,130,246,.12), transparent 40%, transparent 60%, rgba(91,155,213,.06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.mod-card:hover { border-color: rgba(59,130,246,.25); transform: translateY(-3px); box-shadow: 0 12px 36px rgba(0,0,0,.3); }
+.mod-card:hover::before { opacity: 1; }
+.mod-card h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.mod-card p { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.mod-card .tag { font-family: var(--font-mono); font-size: 10px; padding: 2px 7px; border-radius: 4px; background: var(--steel-dim); color: var(--steel); font-weight: 500; }
+
+/* 提示框 */
+.tip {
+  background: var(--accent-dim); border: 1px solid rgba(59,130,246,.15); border-radius: var(--radius-s);
+  padding: 16px 20px; margin: 24px 0; font-size: 14px; color: var(--text-2); line-height: 1.6;
+}
+.tip strong { color: var(--accent); font-family: var(--font-mono); }
+
+/* 移动端网格 */
+.mobile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 20px; }
+.mobile-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; transition: border-color .25s; }
+.mobile-item:hover { border-color: rgba(59,130,246,.2); }
+.mobile-item .label { font-family: var(--font-mono); font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+.mobile-item h4 { font-family: var(--font-display); font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.mobile-item p { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+
+/* FAQ */
+.faq-item {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s);
+  padding: 18px 22px; margin-bottom: 10px; transition: border-color .2s;
+}
+.faq-item:hover { border-color: var(--line-2); }
+.faq-item summary { cursor: pointer; font-weight: 600; font-size: 14.5px; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; font-family: var(--font-mono); color: var(--accent); font-size: 18px; transition: transform .2s; }
+.faq-item[open] summary::after { content: "−"; }
+.faq-item p { color: var(--text-2); font-size: 13.5px; margin-top: 14px; line-height: 1.65; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* 页脚 */
+.footer { border-top: 1px solid var(--line); padding: 40px 0 32px; }
+.footer-brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.footer-brand p { font-size: 13px; color: var(--text-3); margin-top: 12px; max-width: 360px; line-height: 1.6; }
+.footer-bottom { text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--text-3); padding-top: 24px; margin-top: 32px; border-top: 1px solid var(--line); }
+
+/* 动效 */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .55s var(--ease-out), transform .55s var(--ease-out); }
+.reveal.in-view { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+/* 响应式 */
 @media (max-width: 960px) {
   .nav-inner { padding: 0 16px; }
-  .sec-head h1 { font-size: 26px; }
-  .toc { padding: 18px 20px; }
+  .sec-head h1 { font-size: 24px; }
+  .toc { padding: 16px 18px; }
   .step { padding: 18px 0; }
   pre { font-size: 12px; padding: 14px; }
+  .mod-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 768px) {
   .mod-grid { grid-template-columns: 1fr; }
-  .mobile-grid { grid-template-columns: 1fr; }
   .footer-grid { flex-direction: column; gap: 28px; }
-  .footer-brand { max-width: none; }
-  .footer-links { gap: 32px; }
 }
 @media (max-width: 560px) {
   .wrap { padding: 0 16px; }
   section { padding: 48px 0; }
   .sec-head h1 { font-size: 22px; }
-  .sec-head p { font-size: 15px; }
   .toc { grid-template-columns: 1fr; }
   .step { gap: 14px; }
-  .step-num { width: 30px; height: 30px; font-size: 13px; }
-  .step-body h3 { font-size: 15px; }
-  .mod-card { padding: 20px; }
+  .step-num { width: 28px; height: 28px; font-size: 12px; }
+  .mod-card { padding: 18px; }
   pre { font-size: 11px; padding: 12px; }
-  .tip { font-size: 13px; padding: 14px 16px; }
-}
-.mod-card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
-  padding: 24px; transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
-}
-.mod-card:hover { transform: translateY(-3px); border-color: rgba(59,130,246,.35); }
-.mod-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
-.mod-card p { font-size: 13px; color: var(--text-2); line-height: 1.65; }
-.mod-card .tag {
-  font-size: 11px; padding: 2px 8px; border-radius: 6px;
-  background: rgba(59,130,246,.1); color: var(--primary); font-weight: 600;
-}
-
-/* 提示框 */
-.tip {
-  background: rgba(34,211,238,.06); border: 1px solid rgba(34,211,238,.2);
-  border-radius: var(--r-s); padding: 16px 20px; margin: 20px 0;
-  font-size: 14px; color: var(--text-2);
-}
-.tip strong { color: var(--accent); }
-
-/* 移动端说明 */
-.mobile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
-.mobile-item {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s);
-  padding: 20px;
-}
-.mobile-item h4 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
-.mobile-item p { font-size: 13px; color: var(--text-2); }
-
-/* 页脚 */
-.footer { border-top: 1px solid var(--line); padding: 40px 0 32px; }
-.footer-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
-.footer-brand p { font-size: 13px; color: var(--text-3); margin-top: 12px; max-width: 360px; }
-.footer-bottom { text-align: center; font-size: 12px; color: var(--text-3); padding-top: 24px; margin-top: 32px; border-top: 1px solid var(--line); }
-
-/* ── 动效 ── */
-.nav { transition: background .3s; }
-.nav.scrolled { background: rgba(7,11,20,.92); }
-.reveal { opacity: 0; transform: translateY(22px); transition: opacity .55s ease-out, transform .55s ease-out; }
-.reveal.in-view { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; transition: none; }
 }
 </style>
 </head>
 <body>
+<div class="noise" style="position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.025;mix-blend-mode:overlay;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;);"></div>
 
 <!-- 导航 -->
-<nav class="nav">
-  <div class="nav-inner">
-    <a href="index.html" class="logo">
-      <img src="logo-128.png" alt="云枢面板" style="width:32px;height:32px;border-radius:8px;">
-      云枢面板
-    </a>
+<nav class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a href="index.html" class="logo"><img src="logo-128.png" alt="云枢面板" style="width:28px;height:28px;border-radius:6px;"> 云枢面板</a>
     <div class="nav-links">
       <a href="index.html">首页</a>
       <a href="index.html#features">特性</a>
-      <a href="docs.html" style="color:var(--primary);">使用文档</a>
+      <a href="docs.html" class="active">使用文档</a>
       <a href="api.html">API 参考</a>
     </div>
     <a href="index.html" class="nav-back">返回首页</a>
@@ -182,21 +207,22 @@ pre .arg { color: var(--primary); }
 <section class="reveal">
   <div class="wrap">
     <div class="sec-head">
+      <div class="label">// DOCUMENTATION</div>
       <h1>使用文档</h1>
       <p>从下载到上线，从节点接入到开放平台——云枢面板全流程使用指南。</p>
     </div>
 
     <div class="toc">
-      <a href="#deploy">快速部署</a>
-      <a href="#node">节点接入</a>
-      <a href="#modules">功能模块</a>
-      <a href="#mobile">移动端 APP</a>
-      <a href="#openapi">开放平台</a>
-      <a href="#faq">常见问题</a>
+      <a href="#deploy"><span class="num">01</span> 快速部署</a>
+      <a href="#node"><span class="num">02</span> 节点接入</a>
+      <a href="#modules"><span class="num">03</span> 功能模块</a>
+      <a href="#mobile"><span class="num">04</span> 移动端 APP</a>
+      <a href="#openapi"><span class="num">05</span> 开放平台</a>
+      <a href="#faq"><span class="num">06</span> 常见问题</a>
     </div>
 
     <!-- 快速部署 -->
-    <h2 class="cat-title" id="deploy" style="font-size:22px;font-weight:800;margin:40px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line);">快速部署</h2>
+    <h2 class="cat-title" id="deploy"><span class="num">01</span> 快速部署</h2>
 
     <div class="steps">
       <div class="step">
@@ -237,7 +263,7 @@ sudo systemctl enable --now yunsho-server</pre>
           <pre>docker run -d --name yunsho \
   -p 18091:18091 \
   -v /opt/yunsho/data:/data \
-  yunsho/server:0.8.6</pre>
+  yunsho/server:0.9.10</pre>
         </div>
       </div>
     </div>
@@ -247,7 +273,7 @@ sudo systemctl enable --now yunsho-server</pre>
     </div>
 
     <!-- 节点接入 -->
-    <h2 class="cat-title" id="node" style="font-size:22px;font-weight:800;margin:48px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line);">节点接入</h2>
+    <h2 class="cat-title" id="node"><span class="num">02</span> 节点接入</h2>
 
     <div class="steps">
       <div class="step">
@@ -275,7 +301,7 @@ sudo systemctl enable --now yunsho-server</pre>
     </div>
 
     <!-- 功能模块 -->
-    <h2 class="cat-title" id="modules" style="font-size:22px;font-weight:800;margin:48px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line);">功能模块</h2>
+    <h2 class="cat-title" id="modules"><span class="num">03</span> 功能模块</h2>
 
     <div class="mod-grid">
       <div class="mod-card">
@@ -296,11 +322,15 @@ sudo systemctl enable --now yunsho-server</pre>
       </div>
       <div class="mod-card">
         <h3>监控告警 <span class="tag">实时采集</span></h3>
-        <p>CPU/内存/磁盘/负载实时采集，阈值规则触发告警。移动端推送、告警确认、历史回溯一气呵成。</p>
+        <p>CPU/内存/磁盘/负载实时采集，阈值规则触发告警。移动端推送、告警确认、历史回溯一气呵成。磁盘故障检测（SMART / RAID 降级 / 只读挂载 / 掉线）。</p>
       </div>
       <div class="mod-card">
         <h3>安全中心 <span class="tag">基线/封禁</span></h3>
         <p>安全评分、完整性校验、合规基线检查、入侵分析、文件隔离与恢复、IP 封禁管理。</p>
+      </div>
+      <div class="mod-card">
+        <h3>攻击态势 <span class="tag">蜜罐/微步</span></h3>
+        <p>脱离 HFish 的本地化攻击感知：中心端内置蜜罐监听器 + auth.log/ufw 被动采集，事件统一入本地事件池；攻击源情报接微步在线云 API。</p>
       </div>
       <div class="mod-card">
         <h3>计划任务 <span class="tag">cron</span></h3>
@@ -321,29 +351,33 @@ sudo systemctl enable --now yunsho-server</pre>
     </div>
 
     <!-- 移动端 -->
-    <h2 class="cat-title" id="mobile" style="font-size:22px;font-weight:800;margin:48px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line);">移动端 APP</h2>
+    <h2 class="cat-title" id="mobile"><span class="num">04</span> 移动端 APP</h2>
 
     <div class="mobile-grid">
       <div class="mobile-item">
+        <div class="label">OVERVIEW</div>
         <h4>总览首页</h4>
         <p>节点状态卡片、快捷操作入口、活动告警列表。顶部数据通道自检条实时显示面板版本、节点在线数与刷新时间。</p>
       </div>
       <div class="mobile-item">
+        <div class="label">NODE DETAIL</div>
         <h4>节点详情</h4>
         <p>实时指标（CPU/内存/磁盘/负载）、服务列表、进程管理、终端会话。</p>
       </div>
       <div class="mobile-item">
+        <div class="label">ALERTS</div>
         <h4>告警中心</h4>
         <p>告警事件流、规则管理、通知渠道配置。支持确认与静默。</p>
       </div>
       <div class="mobile-item">
+        <div class="label">STABILITY</div>
         <h4>稳定性设计</h4>
         <p>GET 请求自动重试（3 次退避）、区块级故障隔离、刷新失败保留旧数据、连接诊断条。</p>
       </div>
     </div>
 
     <!-- 开放平台 -->
-    <h2 class="cat-title" id="openapi" style="font-size:22px;font-weight:800;margin:48px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line);">开放平台</h2>
+    <h2 class="cat-title" id="openapi"><span class="num">05</span> 开放平台</h2>
 
     <div class="steps">
       <div class="step">
@@ -360,7 +394,7 @@ sudo systemctl enable --now yunsho-server</pre>
         <div class="step-num">2</div>
         <div class="step-body">
           <h3>调用接口</h3>
-          <p>携带 <code>Authorization: Bearer &lt;token&gt;</code> 调用全部受保护接口。完整接口目录见 <a href="api.html" style="color:var(--primary);">API 参考</a>。</p>
+          <p>携带 <code>Authorization: Bearer &lt;token&gt;</code> 调用全部受保护接口。完整接口目录见 <a href="api.html" style="color:var(--accent);">API 参考</a>。</p>
         </div>
       </div>
       <div class="step">
@@ -373,24 +407,32 @@ sudo systemctl enable --now yunsho-server</pre>
     </div>
 
     <!-- FAQ -->
-    <h2 class="cat-title" id="faq" style="font-size:22px;font-weight:800;margin:48px 0 20px;padding-bottom:12px;border-bottom:1px solid var(--line);">常见问题</h2>
+    <h2 class="cat-title" id="faq"><span class="num">06</span> 常见问题</h2>
 
     <div style="margin-top:20px;">
-      <details style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:16px 20px;margin-bottom:12px;">
-        <summary style="cursor:pointer;font-weight:700;font-size:15px;">面板无法访问 / 端口被占用？</summary>
-        <p style="color:var(--text-2);font-size:14px;margin-top:12px;">确认 18091 端口未被占用（<code>ss -tlnp | grep 18091</code>），或使用 <code>-port</code> 参数指定其他端口。检查防火墙是否放行。</p>
+      <details class="faq-item">
+        <summary>面板无法访问 / 端口被占用？</summary>
+        <p>确认 18091 端口未被占用（<code>ss -tlnp | grep 18091</code>），或使用 <code>-port</code> 参数指定其他端口。检查防火墙是否放行。</p>
       </details>
-      <details style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:16px 20px;margin-bottom:12px;">
-        <summary style="cursor:pointer;font-weight:700;font-size:15px;">节点添加后显示离线？</summary>
-        <p style="color:var(--text-2);font-size:14px;margin-top:12px;">检查 SSH 账号密码/密钥是否正确，目标节点 22 端口是否可达，面板所在机器到目标节点的网络是否通畅。节点详情页的诊断接口可查看具体失败原因。</p>
+      <details class="faq-item">
+        <summary>节点添加后显示离线？</summary>
+        <p>检查 SSH 账号密码/密钥是否正确，目标节点 22 端口是否可达，面板所在机器到目标节点的网络是否通畅。节点详情页的诊断接口可查看具体失败原因。</p>
       </details>
-      <details style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:16px 20px;margin-bottom:12px;">
-        <summary style="cursor:pointer;font-weight:700;font-size:15px;">APP 登录后页面空白？</summary>
-        <p style="color:var(--text-2);font-size:14px;margin-top:12px;">确认 APP 填写的面板地址与端口正确（HTTP 而非 HTTPS，除非已配置 TLS）。APP 内置数据通道自检条，会显示连接失败的具体原因。</p>
+      <details class="faq-item">
+        <summary>APP 登录后页面空白？</summary>
+        <p>确认 APP 填写的面板地址与端口正确（HTTP 而非 HTTPS，除非已配置 TLS）。APP 内置数据通道自检条，会显示连接失败的具体原因。</p>
       </details>
-      <details style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:16px 20px;margin-bottom:12px;">
-        <summary style="cursor:pointer;font-weight:700;font-size:15px;">如何备份面板数据？</summary>
-        <p style="color:var(--text-2);font-size:14px;margin-top:12px;">面板数据全部存储在 <code>-data</code> 指定的目录中（默认 ./data）。直接备份该目录即可。数据库备份任务在「节点详情 → 备份」中配置。</p>
+      <details class="faq-item">
+        <summary>如何备份面板数据？</summary>
+        <p>面板数据全部存储在 <code>-data</code> 指定的目录中（默认 ./data）。直接备份该目录即可。数据库备份任务在「节点详情 → 备份」中配置。</p>
+      </details>
+      <details class="faq-item">
+        <summary>蜜罐会占用我的业务端口吗？</summary>
+        <p>不会。蜜罐启动时先探测端口：被真实服务占用即自动让位（状态显示「已让位」），绝不抢占；面板自身端口也不参与蜜罐。默认监听 ssh:2222 / telnet:23 / redis:6379 / mysql:3306 / http:8080，可在「安全中心 → 攻击态势 → 数据源配置」中调整。</p>
+      </details>
+      <details class="faq-item">
+        <summary>微步情报 Key 去哪申请？事件不富化怎么办？</summary>
+        <p>到微步在线官网自行申请 API Key，在「安全中心 → 攻击态势」或攻击大屏「数据源配置」中填入（默认留空、不内置）。未配置 Key 时事件照常入池，仅不富化判定；事件流每行提供「查微步」按钮可手动补查，单 IP 24 小时内只查一次（缓存去重，不浪费额度）。</p>
       </details>
     </div>
   </div>
@@ -400,32 +442,28 @@ sudo systemctl enable --now yunsho-server</pre>
 <footer class="footer">
   <div class="wrap">
     <div class="footer-brand">
-      <img src="logo-128.png" alt="云枢面板" style="width:28px;height:28px;border-radius:6px;">
+      <img src="logo-128.png" alt="云枢面板" style="width:24px;height:24px;border-radius:5px;">
       云枢面板
       <p>服务器统一管理终端。单二进制部署，跨平台运行，Web + APP 双端体验。</p>
     </div>
     <div class="footer-bottom">
-      © 2026 云枢面板 YunSho Panel · 保留所有权利 · <a href="index.html" style="color:var(--primary);">返回首页</a>
+      © 2026 云枢面板 YunSho Panel · 保留所有权利 · <a href="index.html" style="color:var(--accent);">返回首页</a>
     </div>
   </div>
 </footer>
 
-
 <script>
 (function () {
+  var nav = document.getElementById('nav');
+  function onScroll() { if (window.scrollY > 20) nav.classList.add('scrolled'); else nav.classList.remove('scrolled'); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        en.target.classList.add('in-view');
-        io.unobserve(en.target);
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
-  } else {
-    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in-view'); });
-  }
+  if (reduce) { document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in-view'); }); return; }
+  if (!('IntersectionObserver' in window)) { document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in-view'); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) { if (!en.isIntersecting) return; en.target.classList.add('in-view'); io.unobserve(en.target); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
 })();
 </script>
 </body>
